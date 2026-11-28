@@ -1,6 +1,7 @@
 ﻿<!DOCTYPE html>
 <!-- VERSION: v2.1 | cronograma.html | 24/11/2026 | Visual unificado: passa a usar ../css/portal-theme.css (mesmos valores da v1.5). Só CSS de tela; folha impressa, regras de impressão, IDs e funções intactos. -->
 <html lang="pt-BR">
+<!-- VERSION: v3.1 | cronograma.html | 28/11/2026 | "Nova agenda" (aberta pelo botão do Dashboard, só admin): marca vários dias que o médico passou, grava como atendimentos manuais, marca a Coleta do mês como recebida e permite cancelar datas da grade (sem apagar). Nenhum caminho novo no banco. -->
 <!-- VERSION: v3.0 | cronograma.html | 28/11/2026 | Verificar cronograma: escrever direto em uma sala, sem cadastro (agenda com origem "avulso"). Anotação divide sala com médico, sai na folha e no PDF e não entra em confirmação, abertura nem grades. -->
 <!-- VERSION: v2.7 | cronograma.html | 27/11/2026 | Confirmação com o médico (admin): tela com situação por dia, WhatsApp no cadastro do médico, texto padrão (crono/config/confirmacao/texto), nº de pacientes (campo agendados que já existia) e "Pedir no WhatsApp" na Coleta do mês. -->
 <!-- VERSION: v2.5 | cronograma.html | 27/11/2026 | Menu novo (etapa 1): aberto pelo Dashboard, cada item (Abertura, Agendas, Grades) mostra as suas telas em abas. Mesmas telas; nada novo no banco. -->
@@ -968,6 +969,27 @@
         <button type="button" class="btn-s" onclick="cronAtFechar()">Cancelar</button>
         <button type="button" class="btn-p" id="cronAtMBtn" onclick="cronAtSalvar()"><i class="fas fa-check"></i> Salvar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- [v3.1] nova agenda: os dias que o médico passou -->
+  <div class="modal-bg" id="cronModalNova">
+    <div class="cron-modal" role="dialog" aria-modal="true" aria-labelledby="cronNovTitulo">
+      <div class="cron-mhead"><span id="cronNovTitulo">Nova agenda</span><button type="button" class="modal-close-btn" id="cronNovFechar" title="Fechar" aria-label="Fechar"><i class="fas fa-xmark"></i></button></div>
+      <label class="f-label" for="cronNovMed">Médico</label><select class="f-select" id="cronNovMed" style="width:100%;"></select>
+      <div class="cron-nov-mes"><button type="button" class="btn-s" id="cronNovAnt" aria-label="Mês anterior"><i class="fas fa-chevron-left"></i></button><b id="cronNovMesNome" aria-live="polite"></b><button type="button" class="btn-s" id="cronNovProx" aria-label="Próximo mês"><i class="fas fa-chevron-right"></i></button></div>
+      <div class="cron-nov-cal" id="cronNovCal"></div>
+      <div class="cron-nov-legenda"><i></i> dia em que o médico já tem agenda</div>
+      <div class="cron-nov-resumo" id="cronNovResumo" aria-live="polite"></div>
+      <div class="cron-grid2">
+        <div><label class="f-label" for="cronNovPer">Período</label><select class="f-select" id="cronNovPer" style="width:100%;"></select></div>
+        <div><label class="f-label" for="cronNovHor">Horário (opcional)</label><input class="f-input" id="cronNovHor" maxlength="60" placeholder="08:00–12:00" style="width:100%;"></div>
+        <div class="full"><label class="f-label" for="cronNovSala">Sala</label><select class="f-select" id="cronNovSala" style="width:100%;"></select></div>
+      </div>
+      <div id="cronNovJa"></div>
+      <div id="cronNovGrade"></div>
+      <div id="cronNovAviso" role="status"></div>
+      <div class="cron-mfoot"><button type="button" class="btn-s" id="cronNovCancelar">Cancelar</button><button type="button" class="btn-p" id="cronNovSalvar" disabled>Salvar</button></div>
     </div>
   </div>
 
@@ -2403,6 +2425,7 @@
     function redesenhar() {
       if (aba('paneCronograma')) window.cronRender();
       if (aba('paneConfig')) renderSub();
+      if (S.nova) novRender();   // [v3.1]
       confAvisar();   // [v2.7] contador do menu
     }
 
@@ -3534,6 +3557,140 @@
       });
     };
 
+    // ── [v3.1] NOVA AGENDA: vários dias de uma vez (botão do Dashboard) — somente admin — prefixo cronNov* / nov* ──
+    //    Grava itens manuais em crono/dias, marca crono/coleta como recebida e, se escolhido, cancela datas da grade.
+    function novMed() { var v = $('cronNovMed').value; return v ? medResolver(v) : null; }
+    function novDoMedico(x, r) {
+      if (avulso(x)) return false;
+      return S.medicos[r.id] ? grdEhDele(x, { medicoId: r.id }) : limpaNome(x.doc) === limpaNome(nomeMed(r.m));
+    }
+    // o mesmo período, ou um dos dois ainda sem período definido
+    function novCobre(a, b) { return a === b || a === 'A definir' || b === 'A definir'; }
+    function novDatas(n) { return n === 1 ? '1 data' : n + ' datas'; }
+    function novLinha(x) { return brCurta(x.dia) + ' (' + DOWC[dataDe(x.dia).getDay()] + ') · ' + x.periodo + ' · ' + salaRotulo(x.sala) + (x.aberta ? ' · aberta no AMEI' : '') + (x.status && x.status !== 'previsto' ? ' · ' + x.status : ''); }
+    // o que a janela vai fazer com o que está marcado agora; não grava nada
+    function novPlano() {
+      var N = S.nova, r = novMed(), per = $('cronNovPer').value, marcados = Object.keys(N.dias).sort(), hoje = hojeIso();
+      var meses = marcados.map(function (d) { return d.slice(0, 7); }).filter(function (m, i, l) { return l.indexOf(m) === i; });
+      var ler = meses.concat(N.ym).filter(function (m, i, l) { return l.indexOf(m) === i; });
+      var p = { r: r, per: per, marcados: marcados, meses: meses, novas: [], ja: [], grade: [], cancelar: [],
+        erro: ler.some(function (m) { return S.erro[m]; }), lendo: ler.some(function (m) { return !S.carregado[m]; }) };
+      if (!r || p.erro || p.lendo) return p;
+      marcados.forEach(function (d) {
+        var l = itens(d, false).filter(function (x) { return novDoMedico(x, r) && novCobre(per, x.periodo); });
+        if (l.length) p.ja.push(l[0]); else p.novas.push(d);
+      });
+      Object.keys(S.dias).sort().forEach(function (d) {
+        if (d < hoje || meses.indexOf(d.slice(0, 7)) < 0) return;
+        itens(d, false).forEach(function (x) {
+          if (x.origem === 'grade' && novDoMedico(x, r) && !(N.dias[d] && novCobre(per, x.periodo))) p.grade.push(x);
+        });
+      });
+      var visiveis = {};
+      p.grade.forEach(function (x) { var c = x.dia + '|' + x.id; if (N.canc[c]) visiveis[c] = true; });
+      N.canc = visiveis;   // uma data que saiu da lista (outro período ou dia marcado) não continua escolhida por trás
+      p.cancelar = p.grade.filter(function (x) { return N.canc[x.dia + '|' + x.id]; });
+      return p;
+    }
+    function novRender() {
+      var N = S.nova; if (!N || N.salvando) return;
+      var sel = $('cronNovMed'), opc = opcoesAtMed(null);
+      if (N.opc !== opc) { var v = sel.value; sel.innerHTML = opc; N.opc = opc; sel.value = v; if (sel.selectedIndex < 0) sel.selectedIndex = 0; }
+      garantirMes(N.ym); Object.keys(N.dias).forEach(function (d) { garantirMes(d.slice(0, 7)); });
+      var p = novPlano(), hoje = hojeIso(), primeiro = dataDe(N.ym + '-01'), mes = primeiro.getMonth();
+      $('cronNovMesNome').textContent = cap(primeiro.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }));
+      $('cronNovAnt').disabled = N.ym <= hoje.slice(0, 7);
+      var h = DOWC.slice(1).map(function (n) { return '<span>' + n + '</span>'; }).join(''), vazio = true;
+      for (var d = primeiro; d.getMonth() === mes; d = addDias(d, 1)) {
+        var s = d.getDay(); if (!s) continue;   // a clínica não atende no domingo
+        if (vazio) { vazio = false; for (var i = 1; i < s; i++) h += '<i></i>'; }
+        var k = iso(d), tem = !!p.r && itens(k, false).some(function (x) { return novDoMedico(x, p.r); });
+        h += '<button type="button" data-dia="' + k + '" aria-pressed="' + (N.dias[k] ? 'true' : 'false') + '" aria-label="' + brData(k) + (tem ? ', já tem agenda' : '') + '"' +
+          (tem ? ' class="tem"' : '') + (k < hoje ? ' disabled' : '') + '>' + d.getDate() + '</button>';
+      }
+      $('cronNovCal').innerHTML = h;
+      $('cronNovResumo').textContent = p.marcados.length ? 'Dias marcados: ' + p.marcados.map(brCurta).join(', ') : 'Toque nos dias que o médico passou.';
+      $('cronNovJa').innerHTML = p.ja.length ? '<div class="cron-nov-caixa"><b>Já no cronograma neste período</b> (não duplica e fica como está):<ul>' +
+        p.ja.map(function (x) { return '<li>' + esc(brCurta(x.dia) + ' — ' + rotuloNome(x) + ' · ' + salaRotulo(x.sala)) + '</li>'; }).join('') + '</ul></div>' : '';
+      $('cronNovGrade').innerHTML = p.grade.length ? '<div class="cron-nov-caixa alerta"><b>A grade já colocou estas outras datas.</b> Marque as que devem ser canceladas:' +
+        p.grade.map(function (x) { var c = x.dia + '|' + x.id; return '<label><input type="checkbox" data-k="' + esc(c) + '"' + (N.canc[c] ? ' checked' : '') + '><span>' + esc(novLinha(x)) + '</span></label>'; }).join('') + '</div>' : '';
+      $('cronNovAviso').innerHTML = p.erro ? '<div class="cron-nov-caixa erro">Não foi possível ler o cronograma deste mês. Recarregue a página.</div>' :
+        (p.lendo ? '<div class="cron-nov-caixa">Lendo o cronograma…</div>' : '');
+      var pode = !!p.r && p.marcados.length > 0 && !p.erro && !p.lendo, n = p.novas.length, c = p.cancelar.length;
+      $('cronNovSalvar').disabled = !pode;
+      $('cronNovSalvar').textContent = !pode ? 'Salvar' : n && c ? 'Salvar ' + novDatas(n) + ' e cancelar ' + c : n ? 'Salvar ' + novDatas(n) : c ? 'Cancelar ' + novDatas(c) : 'Marcar coleta como recebida';
+    }
+    function novSalvar() {
+      var N = S.nova; if (!N || N.salvando || !isAdmin()) return;
+      var p = novPlano(), r = p.r; if (!r || !p.marcados.length || p.erro || p.lendo) return;
+      if (p.cancelar.length && !confirm('Cancelar ' + novDatas(p.cancelar.length) + ' da grade de ' + nomeMed(r.m) + '?\n\n' +
+        p.cancelar.map(function (x) { return brData(x.dia) + ' ' + x.periodo; }).join('\n'))) return;
+      var up = {}, registros = [], horario = $('cronNovHor').value.trim(), sala = $('cronNovSala').value;
+      p.novas.forEach(function (d) {
+        var id = 'man_' + r.id + '_' + (p.per === 'Tarde' ? 'T' : 'M') + '_' + Math.random().toString(36).slice(2, 5);
+        var it = { sala: sala, doc: String(r.m.nome || '').trim(), role: r.m.especialidade || '', periodo: p.per, aberta: false, status: 'previsto', medicoId: r.id, origem: 'manual' };
+        if (horario) it.horario = horario;
+        up[baseItem(d, id)] = it;
+        registros.push({ dia: d, itemId: id, doc: nomeMed(r.m), acao: 'criado', de: '', para: p.per });
+      });
+      p.cancelar.forEach(function (x) {   // cancela sem apagar: a grade não recria um item que já existe
+        up[baseItem(x.dia, x.id) + '/status'] = 'cancelado';
+        registros.push({ dia: x.dia, itemId: x.id, doc: rotuloNome(x), acao: 'editado', de: 'status: ' + (x.status || 'previsto'), para: 'status: cancelado' });
+      });
+      var coleta = { status: 'recebida', em: new Date().toISOString(), por: quem() };
+      p.meses.forEach(function (m) { up['crono/coleta/' + m + '/' + medCanonico(r.id)] = coleta; });
+      if (r.novo) up['crono/medicos/' + r.id] = r.m;
+      N.salvando = true; $('cronNovSalvar').disabled = true; $('cronNovSalvar').textContent = 'Salvando…';
+      gravarVarios(up).then(function (ok) {
+        N.salvando = false;
+        if (!ok) { novRender(); return; }
+        if (r.novo) { S.medicos[r.id] = r.m; indexar(); }
+        registros.forEach(hist);
+        var n = p.novas.length, c = p.cancelar.length, partes = [];
+        if (n) partes.push(n === 1 ? '1 data salva' : n + ' datas salvas');
+        if (c) partes.push(c === 1 ? '1 cancelada' : c + ' canceladas');
+        toast((partes.length ? partes.join(' · ') + '. ' : '') + 'Coleta marcada como recebida.' + (n ? ' Falta abrir no AMEI (Abertura).' : ''), 'success');
+        if (S.nova === N) window.cronNovaAgendaFechar();
+        redesenhar();
+      });
+    }
+    function ligarNova() {
+      $('cronNovMed').addEventListener('change', function () { if (S.nova) { S.nova.canc = {}; novRender(); } });
+      $('cronNovPer').addEventListener('change', novRender);
+      [['cronNovAnt', -1], ['cronNovProx', 1]].forEach(function (b) {
+        $(b[0]).addEventListener('click', function () { var N = S.nova; if (!N) return; var d = dataDe(N.ym + '-01'); N.ym = iso(new Date(d.getFullYear(), d.getMonth() + b[1], 1, 12)).slice(0, 7); novRender(); });
+      });
+      $('cronNovCal').addEventListener('click', function (ev) {
+        var b = ev.target.closest('button[data-dia]'), N = S.nova; if (!b || !N || N.salvando) return;
+        var k = b.getAttribute('data-dia'); if (N.dias[k]) delete N.dias[k]; else N.dias[k] = true;
+        novRender();
+        var novo = $('cronNovCal').querySelector('button[data-dia="' + k + '"]'); if (novo) novo.focus();
+      });
+      $('cronNovGrade').addEventListener('change', function (ev) {
+        var t = ev.target, k = t.getAttribute('data-k'), N = S.nova; if (!k || !N || N.salvando) return;
+        if (t.checked) N.canc[k] = true; else delete N.canc[k];
+        novRender();
+        var novo = Array.prototype.filter.call($('cronNovGrade').querySelectorAll('input'), function (i) { return i.getAttribute('data-k') === k; })[0]; if (novo) novo.focus();
+      });
+      $('cronNovSalvar').addEventListener('click', novSalvar);
+      $('cronNovFechar').addEventListener('click', window.cronNovaAgendaFechar);
+      $('cronNovCancelar').addEventListener('click', window.cronNovaAgendaFechar);
+    }
+    // devolve false enquanto a tela não está pronta: o Dashboard tenta de novo
+    window.cronNovaAgendaAbrir = function () {
+      if (!isAdmin() || !S.iniciado || !S.medOk) return false;
+      if (S.nova) return true;
+      var h = new Date();
+      S.nova = { ym: iso(new Date(h.getFullYear(), h.getMonth() + 1, 1, 12)).slice(0, 7), dias: {}, canc: {}, opc: '', salvando: false };   // próximo mês, como na Coleta
+      $('cronNovMed').innerHTML = '';
+      $('cronNovPer').innerHTML = PERS.map(function (p) { return '<option>' + p + '</option>'; }).join('');
+      $('cronNovHor').value = '';
+      $('cronNovSala').innerHTML = optSalas('', 'Sem sala');
+      abrirModal('cronModalNova'); novRender();
+      return true;
+    };
+    window.cronNovaAgendaFechar = function () { fecharModal('cronModalNova'); S.nova = null; };
+
     // ── remarcar / estender ──
     function abrirAcao(tipo, dia, x) {
       S.acao = { tipo: tipo, dia: dia, x: x };
@@ -3995,6 +4152,7 @@
       ligarVerificar();
       ligarGrades();   // [v2.2]
       ligarConfirmacao();   // [v2.7]
+      ligarNova();   // [v3.1]
       var abas = document.querySelector('.tabs'); if (abas) abas.addEventListener('click', function () { S.tocou = true; }, true);
     }
     function iniciar() {
@@ -5086,6 +5244,28 @@
     body.nav-lateral .cron-nav-abas[hidden]{display:none;}
     body.grd-ativo .cron-nav-abas button[data-tela="import"]{display:none;}
     @media(max-width:640px){body.nav-lateral .cron-nav-abas{flex-wrap:nowrap;overflow-x:auto;width:100%;}.cron-nav-abas button{flex-shrink:0;min-height:40px;}}
+  </style>
+  <style>
+    /* [v3.1] janela "Nova agenda" */
+    .cron-nov-mes{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 8px;}
+    .cron-nov-mes b{font-size:14px;color:var(--navy);}
+    .cron-nov-mes .btn-s{width:40px;height:40px;padding:0;justify-content:center;}
+    .cron-nov-cal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;}
+    .cron-nov-cal span{font-size:11px;font-weight:700;color:var(--gray-500);text-align:center;}
+    .cron-nov-cal button{position:relative;height:42px;border:1px solid var(--gray-300);border-radius:9px;background:var(--card);color:var(--ink);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+    .cron-nov-cal button:hover:not(:disabled){border-color:var(--navy);}
+    .cron-nov-cal button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff;}
+    .cron-nov-cal button:disabled{opacity:.35;cursor:not-allowed;}
+    .cron-nov-cal button.tem::after,.cron-nov-legenda i{content:'';width:6px;height:6px;border-radius:50%;background:#16a34a;}
+    .cron-nov-cal button.tem::after{position:absolute;left:50%;bottom:5px;margin-left:-3px;}
+    .cron-nov-legenda{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11.5px;color:var(--gray-500);}
+    .cron-nov-resumo{margin:10px 0 14px;font-size:13px;font-weight:700;color:var(--navy);overflow-wrap:anywhere;}
+    .cron-nov-caixa{margin-top:12px;padding:10px 12px;border:1px solid var(--gray-200);border-radius:10px;background:var(--gray-100);font-size:12.5px;line-height:1.5;color:var(--gray-700);}
+    .cron-nov-caixa ul{margin:6px 0 0 18px;}
+    .cron-nov-caixa label{display:flex;align-items:center;gap:9px;min-height:36px;cursor:pointer;}
+    .cron-nov-caixa input{width:17px;height:17px;flex-shrink:0;}
+    .cron-nov-caixa.alerta{border-color:#fcd34d;background:#fffbeb;color:#78350f;}
+    .cron-nov-caixa.erro{border-color:#fca5a5;background:#fef2f2;color:#991b1b;}
   </style>
   <script>
     if (window.__EMBED) document.body.classList.add('embed');
