@@ -1,3 +1,4 @@
+<!-- VERSION: v8.3 | dashboard.html | 28/11/2026 | Botão "Nova agenda" no topo: abre o Cronograma no painel e a janela para lançar os dias que o médico passou (cronograma.html v3.1). -->
 <!-- VERSION: v8.2 | dashboard.html | 28/11/2026 | Visual: avatar no topo, ícones dos indicadores do "Hoje" em caixas coloridas e barra lateral flutuante no computador. Já fazem parte deste arquivo: v7.6 (Confirmação no menu do Cronograma) e v8.1 (camada visual e seletor de cor). -->
 <!-- VERSION: v7.5 | dashboard.html | 27/11/2026 | Menu do Cronograma na barra lateral passa a ter três itens: Abertura, Agendas e Grades (as telas viram abas dentro do cronograma). -->
 <!-- VERSION: v7.1 | dashboard.html | 19/11/2026 | Sidebar: item "Cadastro central" (pessoas.html) no grupo Pessoas, aberto em painel embutido. Sem outras alterações. -->
@@ -1116,6 +1117,8 @@ body{
       <button class="btn-lancamento" id="btnLancamentoHeader" onclick="abrirLancamento()">
         <i class="fas fa-plus"></i> Lançamento Manual
       </button>
+      <!-- [v8.3] lançar a agenda que o médico passou -->
+      <button class="dsh-nova" id="btnNovaAgendaHeader" type="button" title="Nova agenda" aria-label="Nova agenda"><i class="fas fa-calendar-plus"></i> <span>Nova agenda</span></button>
       <button class="back-btn" onclick="irPara('../login.html')"><i class="fas fa-home"></i> Portal</button>
 <!-- [v8.1] Seletor de cor do sistema -->
 <div class="theme-picker" id="themePicker">
@@ -9217,6 +9220,44 @@ body{
         atual = e.data.tela; ultima[g.id] = atual; marcar();
       });
     } catch(e) { console.warn('[dashboard v7.5] menu do cronograma:', e); }
+  })();
+  </script>
+
+  <!-- ═══════════ [v8.3] Botão "Nova agenda" no topo ═══════════
+       Abre o painel do Cronograma (v6.9) e chama window.cronNovaAgendaAbrir() (cronograma.html v3.1). Só adições. -->
+  <style>
+    .dsh-nova{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--accent-grad);color:#fff;font-family:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;flex-shrink:0;cursor:pointer;box-shadow:0 4px 12px var(--accent-tint);}
+    .dsh-nova:hover{filter:brightness(1.05);}
+    .dsh-nova:disabled{opacity:.65;cursor:progress;}
+    @media(max-width:640px){.dsh-nova{width:36px;padding:0;}.dsh-nova span{display:none;}}
+  </style>
+  <script>
+  (function(){
+    try {
+      var botao = document.getElementById('btnNovaAgendaHeader'), nav = document.getElementById('dshNavCrono');
+      if (!botao || !nav) return;
+      var icone = botao.querySelector('i'), espera = null;
+      function ocupado(sim){ botao.disabled = sim; icone.className = sim ? 'fas fa-spinner fa-spin' : 'fas fa-calendar-plus'; }
+      botao.addEventListener('click', function(){
+        clearTimeout(espera); ocupado(true);
+        if (!nav.classList.contains('active')) nav.click();
+        var vezes = 0;
+        /* o cronograma leva alguns segundos para carregar o perfil e os médicos: tenta de novo por até 30 s */
+        (function tentar(){
+          if (!nav.classList.contains('active')) { ocupado(false); return; }   /* saiu do cronograma: desiste */
+          var ok = false;
+          try {
+            var f = document.querySelector('#dshCronoPanel iframe'), w = f && f.contentWindow;
+            if (w && typeof w.cronNovaAgendaAbrir === 'function') ok = w.cronNovaAgendaAbrir() === true;
+          } catch(e) {}
+          if (ok) { ocupado(false); return; }
+          if (++vezes < 120) { espera = setTimeout(tentar, 250); return; }
+          ocupado(false);
+          if (typeof window.toast === 'function') window.toast('A Nova agenda não abriu. Recarregue a página (Ctrl+F5) e tente de novo.', 'error');
+          else alert('A Nova agenda não abriu. Recarregue a página (Ctrl+F5) e tente de novo.');
+        })();
+      });
+    } catch(e) { console.warn('[dashboard v8.3] nova agenda:', e); }
   })();
   </script>
 
