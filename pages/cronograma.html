@@ -3,6 +3,7 @@
 <!-- VERSION: v3.2 | cronograma.html | 29/11/2026 | Um lugar para ver e um para editar: a página só aparece no painel do Dashboard (admin) ou como gerador de agenda; aberta direto, leva ao Dashboard (admin) ou à tela inicial. -->
 <html lang="pt-BR" data-pagina="cronograma">
 <!-- VERSION: v3.1 | cronograma.html | 28/11/2026 | "Nova agenda" (aberta pelo botão do Dashboard, só admin): marca vários dias que o médico passou, grava como atendimentos manuais, marca a Coleta do mês como recebida e permite cancelar datas da grade (sem apagar). Nenhum caminho novo no banco. -->
+<!-- VERSION: v3.3 | cronograma.html | 29/11/2026 | Importar WhatsApp dos médicos (Grades › Médicos, só admin): lista colada ou arquivo .vcf/.csv/.txt, prévia com o médico sugerido; grava só whatsapp e atualizadoEm em crono/medicos/{id}. -->
 <!-- VERSION: v3.0 | cronograma.html | 28/11/2026 | Verificar cronograma: escrever direto em uma sala, sem cadastro (agenda com origem "avulso"). Anotação divide sala com médico, sai na folha e no PDF e não entra em confirmação, abertura nem grades. -->
 <!-- VERSION: v2.7 | cronograma.html | 27/11/2026 | Confirmação com o médico (admin): tela com situação por dia, WhatsApp no cadastro do médico, texto padrão (crono/config/confirmacao/texto), nº de pacientes (campo agendados que já existia) e "Pedir no WhatsApp" na Coleta do mês. -->
 <!-- VERSION: v2.5 | cronograma.html | 27/11/2026 | Menu novo (etapa 1): aberto pelo Dashboard, cada item (Abertura, Agendas, Grades) mostra as suas telas em abas. Mesmas telas; nada novo no banco. -->
@@ -373,11 +374,26 @@
             <button class="btn-s cron-antigo" onclick="cronSub('atend');cronAtPuxar()" title="Escolha um dia e traga os médicos cadastrados para ele; depois é só ajustar o horário"><i class="fas fa-users-gear"></i> Puxar para um dia</button>
             <button class="btn-s" onclick="cronMedTabela()" title="Preenche idade de atendimento e nº por agenda a partir da tabela da parede"><i class="fas fa-table-list"></i> Aplicar tabela de atendimento</button>
             <button class="btn-s" onclick="cronMedTrazer()" title="Traz os profissionais de Admin › Profissionais e dos cadastros do Fechamento"><i class="fas fa-file-import"></i> Trazer dos Profissionais</button>
+            <button type="button" class="btn-s" id="cronZapAbrir" onclick="cronZapImp()" title="Cadastra vários números de uma vez, com conferência antes de salvar"><i class="fab fa-whatsapp"></i> Importar WhatsApp</button>
             <button class="btn-p" onclick="cronMedAbrir()"><i class="fas fa-plus"></i> Novo médico</button>
           </div>
         </div>
         <!-- [v1.4] prévia da importação de profissionais (Admin + Fechamento) -->
         <div id="cronMedImpBox" style="display:none;margin-bottom:16px;border:1px solid #e5e7eb;border-radius:10px;padding:14px;background:#f9fafb;"></div>
+        <!-- [v3.3] importar números de WhatsApp: lista colada ou arquivo de contatos, com prévia antes de gravar -->
+        <div id="cronZapBox" style="display:none;margin-bottom:16px;border:1px solid #e5e7eb;border-radius:10px;padding:14px;background:#f9fafb;">
+          <p class="cron-help">Cole <b>um contato por linha</b> (nome e número com DDD) ou escolha um arquivo de contatos (.vcf, .csv ou .txt). Nada é salvo antes de você conferir. O arquivo é lido só neste aparelho.</p>
+          <p class="cron-help" id="cronZapFaltam"></p>
+          <label class="f-label" for="cronZapTexto">Lista de contatos</label>
+          <textarea class="f-input" id="cronZapTexto" rows="6" autocomplete="off" spellcheck="false" placeholder="Dra. Maria Souza; (11) 90000-0000" style="width:100%;box-sizing:border-box;"></textarea>
+          <label class="f-label" for="cronZapArq" style="margin-top:10px;">Ou arquivo de contatos</label>
+          <input type="file" id="cronZapArq" accept=".vcf,.csv,.txt,text/vcard,text/x-vcard,text/csv,text/plain" style="max-width:100%;font-size:13px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn-p" id="cronZapConferir" onclick="cronZapImpLer()"><i class="fas fa-list-check"></i> Conferir</button>
+            <button type="button" class="btn-s" id="cronZapFechar" onclick="cronZapImpFechar()">Fechar</button>
+          </div>
+          <div id="cronZapPrevia" style="margin-top:12px;"></div>
+        </div>
         <div class="cron-tw" id="cronMedLista"></div>
       </div></div>
 
@@ -1640,6 +1656,7 @@
     var DIAS_LBL = { 1: 'Seg', 2: 'Ter', 3: 'Qua', 4: 'Qui', 5: 'Sex', 6: 'Sáb' };
     function renderMedicos() {
       var l = medsOrdenados(false), box = $('cronMedLista');
+      if ($('cronZapBox').style.display !== 'none') zapFaltam();   // [v3.3]
       if (!l.length) { box.innerHTML = '<div class="cal-msg info">Nenhum médico cadastrado. Clique em "Novo médico".</div>'; return; }
       box.innerHTML = '<table class="cron-tbl"><thead><tr><th>Médico</th><th>Especialidade</th><th>Sala habitual</th><th>Encaixes</th><th>Idade</th><th>Nº por agenda</th><th>Dias fixos</th><th>Situação</th><th></th></tr></thead><tbody>' + l.map(function (r) {
         var m = r.m, dias = String(m.diasFixos || '').split(',').filter(Boolean).map(function (d) { return DIAS_LBL[d] || ''; }).join(', ');
@@ -2040,6 +2057,198 @@
     }
     function zapFmt(v) { var n = zapNumero(v); return n ? '(' + n.slice(0, 2) + ') ' + n.slice(2, -4) + '-' + n.slice(-4) : ''; }
     function zapAbrir(numero, texto) { window.open('https://wa.me/55' + numero + '?text=' + encodeURIComponent(texto), '_blank', 'noopener'); }
+
+    // ── [v3.3] IMPORTAR WHATSAPP DOS MÉDICOS (só admin): nada é gravado antes da conferência ──
+    var ZAP_FORA = { dr: 1, dra: 1, drs: 1, doutor: 1, doutora: 1, prof: 1, profa: 1, de: 1, da: 1, do: 1, dos: 1, das: 1, e: 1 };
+    function zapPalavras(s) { return norm(s).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(function (w) { return w && !ZAP_FORA[w]; }); }
+    function zapIgual(a, b) { return a === b || (a.length === 1 && b.charAt(0) === a) || (b.length === 1 && a.charAt(0) === b); }
+    // número escrito como texto; outro país (+ que não seja +55) não vale
+    function zapDeTexto(v) {
+      var s = String(v || '').trim();
+      if (s.charAt(0) === '+' && !/^\+\s*55/.test(s)) return '';
+      return zapNumero(s.replace(/\D/g, '').replace(/^0+/, ''));
+    }
+    // "certo" = primeiro nome igual, pelo menos duas palavras, todas no cadastro, um único médico. O resto fica para conferir.
+    function zapSugerir(nome) {
+      var c = zapPalavras(nome), certos = [], talvez = [];
+      if (c.length) medsOrdenados(false).forEach(function (r) {
+        var d = zapPalavras(nomeMed(r.m)); if (!d.length) return;
+        var livres = d.slice(), n = 0;
+        c.forEach(function (w) { for (var i = 0; i < livres.length; i++) if (zapIgual(w, livres[i])) { livres.splice(i, 1); n++; return; } });
+        var todas = n === c.length && c.length >= 2;
+        if (c[0] === d[0] && todas) certos.push(r);
+        else if (todas || (c[0] === d[0] && (c.length === 1 || n >= 2 || (d.length === 1 && !livres.length)))) talvez.push(r);
+      });
+      var l = certos.length ? certos : talvez, ativos = l.filter(function (r) { return r.m.ativo !== false; });
+      var um = l.length === 1 ? l[0] : (ativos.length === 1 ? ativos[0] : null);
+      return { id: um ? um.id : '', certo: certos.length === 1, achados: l.length };
+    }
+    function zapLimpaNome(s) { return String(s || '').replace(/^[\s,;:|–—-]+|[\s,;:|–—-]+$/g, '').replace(/\s+/g, ' '); }
+    function zapCsv(t, sep) {
+      var linhas = [], l = [], c = '', q = false;
+      for (var i = 0; i < t.length; i++) {
+        var x = t.charAt(i);
+        if (q) { if (x !== '"') c += x; else if (t.charAt(i + 1) === '"') { c += '"'; i++; } else q = false; }
+        else if (x === '"' && c === '') q = true;
+        else if (x === sep) { l.push(c); c = ''; }
+        else if (x === '\n') { l.push(c); linhas.push(l); l = []; c = ''; }
+        else if (x !== '\r') c += x;
+      }
+      l.push(c); linhas.push(l);
+      return linhas.filter(function (r) { return r.join('').trim(); });
+    }
+    // planilha/CSV com cabeçalho de nome e telefone (inclui o CSV do Google Contatos); null = não é esse formato
+    function zapTabela(t) {
+      var cab1 = (t.split('\n').filter(function (s) { return s.trim(); })[0] || '');
+      var sep = ['\t', ';', ','].sort(function (a, b) { return cab1.split(b).length - cab1.split(a).length; })[0];
+      if (cab1.indexOf(sep) < 0) return null;
+      var tab = zapCsv(t, sep), cab = (tab[0] || []).map(norm), inteiro = [], partes = [], fones = [];
+      cab.forEach(function (h, i) {
+        if (/^(name|nome|medico|profissional|contato)$/.test(h)) inteiro.push(i);
+        else if (/^(first|middle|last|given|family|additional) name$/.test(h)) partes.push(i);
+        else if (/(phone.*value|telefone|celular|whats|numero|fone|^phone$)/.test(h) && !/(label|type)/.test(h)) fones.push(i);
+      });
+      if (!(inteiro.length || partes.length) || !fones.length || /\d{8}/.test(cab1.replace(/\D/g, ''))) return null;
+      return tab.slice(1).map(function (r) {
+        var junta = function (ix) { return zapLimpaNome(ix.map(function (i) { return String(r[i] || '').trim(); }).filter(Boolean).join(' ')); };
+        var tels = [];
+        fones.forEach(function (i) { String(r[i] || '').split(/:::|\//).forEach(function (v) { if (v.trim()) tels.push(v.trim()); }); });
+        return { nome: junta(inteiro.slice(0, 1)) || junta(partes), tels: tels };
+      });
+    }
+    function zapLinhas(t) {
+      return t.split('\n').filter(function (s) { return s.trim(); }).map(function (s) {
+        var RE = /\+?\(?\d[\d\s().-]{6,}\d/g, tels = s.match(RE) || [], cols = s.split(/\t|;/);
+        var semNum = cols.length > 1 ? cols.filter(function (c) { return !c.match(RE) && /[^\d\s().+-]/.test(c); })[0] : s.replace(RE, ' ');
+        return { nome: zapLimpaNome(semNum !== undefined ? semNum : s.replace(RE, ' ')), tels: tels };
+      });
+    }
+    function zapVcf(t) {
+      var props = [], cur = null, contatos = [];
+      t.split('\n').forEach(function (s) {
+        var ult = props.length - 1;
+        if (ult >= 0 && /QUOTED-PRINTABLE/i.test(props[ult]) && /=$/.test(props[ult])) props[ult] = props[ult].slice(0, -1) + s;
+        else if (ult >= 0 && /^[ \t]/.test(s)) props[ult] += s.slice(1);
+        else props.push(s);
+      });
+      props.forEach(function (s) {
+        if (/^BEGIN:VCARD/i.test(s)) { cur = { fn: '', n: '', tels: [] }; return; }
+        if (!cur) return;
+        if (/^END:VCARD/i.test(s)) { contatos.push({ nome: zapLimpaNome(cur.fn || cur.n), tels: cur.tels }); cur = null; return; }
+        var i = s.indexOf(':'); if (i < 0) return;
+        var chave = s.slice(0, i), nomeProp = chave.split(';')[0].replace(/^[^.]*\./, '').toUpperCase(), v = s.slice(i + 1);
+        if (nomeProp !== 'FN' && nomeProp !== 'N' && nomeProp !== 'TEL') return;
+        if (/QUOTED-PRINTABLE/i.test(chave)) { try { v = decodeURIComponent(v.replace(/%/g, '%25').replace(/=([0-9A-F]{2})/gi, '%$1')); } catch (e) {} }
+        v = v.replace(/\\([,;])/g, '$1');
+        if (nomeProp === 'FN') cur.fn = v;
+        else if (nomeProp === 'N') { var p = v.split(';'); cur.n = [p[1], p[2], p[0]].filter(Boolean).join(' '); }
+        else cur.tels.push(v.replace(/^tel:/i, '').trim());
+      });
+      return contatos;
+    }
+    // um registro por número; de arquivo, só entram contatos que parecem médicos (agenda inteira não aparece)
+    function zapMontar(texto, deArquivo) {
+      var t = String(texto || '').replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+      var vcf = /BEGIN:VCARD/i.test(t), tab = vcf ? null : zapTabela(t);
+      var contatos = vcf ? zapVcf(t) : (tab || zapLinhas(t));
+      var filtrar = deArquivo || vcf, linhas = [], ignorados = 0;
+      contatos.forEach(function (c) {
+        if (filtrar && !c.tels.length) return;
+        var s = zapSugerir(c.nome);
+        if (filtrar && !s.achados && !/\b(dr|dra|doutor|doutora)\b/.test(norm(c.nome))) { ignorados++; return; }
+        var vistos = {};
+        (c.tels.length ? c.tels : ['']).forEach(function (bruto) {
+          var num = zapDeTexto(bruto), k = num || bruto;
+          if (vistos[k]) return; vistos[k] = 1;
+          linhas.push({ nome: c.nome, bruto: String(bruto).trim(), num: num, med: num ? s.id : '', certo: s.certo, marc: false });
+        });
+      });
+      return { linhas: linhas, ignorados: ignorados };
+    }
+    function zapDuplo(r) { return !!r.med && S.zap.linhas.some(function (o) { return o !== r && o.med === r.med && o.num && o.num !== r.num; }); }
+    function zapEstado(r) {
+      if (!r.num) return { trava: true, cls: 'er', txt: 'Número inválido (DDD + número)' };
+      var m = r.med && S.medicos[r.med];
+      if (!m) return { trava: true, cls: '', txt: 'Escolha o médico' };
+      var atual = zapNumero(m.whatsapp);
+      if (atual === r.num) return { trava: true, cls: 'jx', txt: 'Já cadastrado' };
+      if (zapDuplo(r)) return { trava: false, cls: '', txt: 'Dois números para o mesmo médico: marque um' + (atual ? ' (substitui ' + zapFmt(atual) + ')' : ''), dup: true, atual: atual };
+      if (atual) return { trava: false, cls: '', txt: 'Substitui ' + zapFmt(atual), atual: atual };
+      return { trava: false, cls: '', txt: r.certo ? 'Pronto' : 'Confira o nome', atual: '' };
+    }
+    function zapPrevia() {
+      var box = $('cronZapPrevia'); if (!S.zap) { box.innerHTML = ''; return; }
+      var l = S.zap.linhas, ig = S.zap.ignorados;
+      var aviso = ig ? '<p class="cron-help">' + ig + ' contato(s) sem médico parecido ficaram de fora.</p>' : '';
+      if (!l.length) { box.innerHTML = aviso + '<div class="cal-msg">Nenhum contato de médico encontrado.</div>'; return; }
+      var meds = medsOrdenados(false);
+      box.innerHTML = aviso + '<div class="cron-tw"><table class="cron-tbl cron-zap-tbl"><thead><tr><th></th><th>Contato</th><th>Médico no portal</th></tr></thead><tbody>' + l.map(function (r, i) {
+        var e = zapEstado(r); if (e.trava) r.marc = false;
+        var ops = '<option value="">— escolher —</option>' + meds.map(function (x) { return '<option value="' + esc(x.id) + '"' + (r.med === x.id ? ' selected' : '') + '>' + esc(nomeMed(x.m)) + (x.m.ativo === false ? ' (inativo)' : '') + '</option>'; }).join('');
+        return '<tr data-i="' + i + '" class="' + e.cls + '"><td><input type="checkbox" class="cron-zap-chk" aria-label="Salvar este número"' + (r.marc ? ' checked' : '') + (e.trava ? ' disabled' : '') + '></td>' +
+          '<td><b class="cron-zap-nome">' + esc(r.nome || 'Sem nome') + '</b><br><span class="cron-zap-num">' + esc(r.num ? zapFmt(r.num) : (r.bruto || '—')) + '</span></td>' +
+          '<td><select class="f-select cron-zap-med" aria-label="Médico no portal"' + (r.num ? '' : ' disabled') + '>' + ops + '</select><div class="cron-zap-sit">' + esc(e.txt) + '</div></td></tr>';
+      }).join('') + '</tbody></table></div><div style="display:flex;justify-content:flex-end;margin-top:10px;"><button type="button" class="btn-p" id="cronZapSalvar" onclick="cronZapImpGravar()"><i class="fas fa-check"></i> Salvar marcados</button></div>';
+    }
+    function zapMarcarProntos(l) { l.forEach(function (r) { var e = zapEstado(r); r.marc = !e.trava && !e.dup && !e.atual && r.certo; }); }
+    function zapMudou(ev) {
+      var tr = ev.target.closest('tr[data-i]'); if (!tr || !S.zap) return;
+      var r = S.zap.linhas[+tr.getAttribute('data-i')];
+      if (ev.target.classList.contains('cron-zap-chk')) { r.marc = ev.target.checked; return; }
+      r.med = ev.target.value; r.certo = true;
+      var e = zapEstado(r); r.marc = !e.trava && !e.dup && !e.atual;
+      if (e.dup) S.zap.linhas.forEach(function (o) { if (o.med === r.med) o.marc = false; });
+      zapPrevia();
+    }
+    function zapFaltam(salvos) {
+      var p = $('cronZapFaltam');
+      if (!S.medOk) { p.textContent = 'Carregando o cadastro de médicos...'; return; }
+      var ativos = medsOrdenados(true), sem = ativos.filter(function (r) { return !zapNumero(r.m.whatsapp) && !(salvos && salvos[r.id]); });
+      p.textContent = sem.length ? 'Sem WhatsApp: ' + sem.length + ' de ' + ativos.length + ' médicos ativos — ' + sem.map(function (r) { return nomeMed(r.m); }).join(', ') + '.' : 'Todos os ' + ativos.length + ' médicos ativos têm WhatsApp.';
+    }
+    function zapConferir(texto, deArquivo) {
+      if (!isAdmin()) return;
+      if (!S.medOk) { toast('O cadastro de médicos ainda está carregando', 'info'); return; }
+      var r = zapMontar(texto, deArquivo);
+      if (r.linhas.length > 300) { toast('Lista grande demais: envie até 300 números por vez', 'error'); return; }
+      S.zap = r; zapMarcarProntos(r.linhas); zapPrevia();
+    }
+    function zapLerArquivo(f) {
+      if (f.size > 20 * 1024 * 1024) { toast('Arquivo maior que 20 MB', 'error'); return; }
+      f.arrayBuffer().then(function (buf) {
+        var t;
+        try { t = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { t = new TextDecoder('windows-1252').decode(buf); }   // CSV do Excel costuma vir em ANSI
+        $('cronZapTexto').value = ''; zapConferir(t, true);
+      }).catch(function () { toast('Não foi possível ler o arquivo', 'error'); });
+    }
+    window.cronZapImp = function () { if (!isAdmin()) return; $('cronZapBox').style.display = 'block'; zapFaltam(); };
+    window.cronZapImpLer = function () {
+      var t = $('cronZapTexto').value; if (!t.trim()) { toast('Cole a lista ou escolha um arquivo', 'info'); return; }
+      zapConferir(t, false);
+    };
+    window.cronZapImpFechar = function () { S.zap = null; $('cronZapTexto').value = ''; $('cronZapPrevia').innerHTML = ''; $('cronZapBox').style.display = 'none'; };
+    window.cronZapImpGravar = function () {
+      if (!isAdmin() || !S.zap || !S.medOk) return;
+      var marcadas = S.zap.linhas.filter(function (r) { return r.marc && r.num && r.med; });
+      if (!marcadas.length) { toast('Marque pelo menos um número', 'info'); return; }
+      if (marcadas.some(function (r) { return !S.medicos[r.med]; })) { zapPrevia(); toast('Um médico foi excluído. Confira a lista.', 'error'); return; }
+      var porMed = {}, repetido = '';
+      marcadas.forEach(function (r) { if (porMed[r.med] && porMed[r.med] !== r.num) repetido = r.med; porMed[r.med] = r.num; });
+      if (repetido) { toast('Marque só um número para ' + nomeMed(S.medicos[repetido]), 'error'); return; }
+      var ids = Object.keys(porMed).filter(function (id) { return zapNumero(S.medicos[id].whatsapp) !== porMed[id]; });
+      if (!ids.length) { zapPrevia(); toast('Esses números já estão cadastrados', 'info'); return; }
+      var trocas = ids.filter(function (id) { return zapNumero(S.medicos[id].whatsapp); });
+      if (trocas.length && !confirm('Substituir o número já cadastrado de: ' + trocas.map(function (id) { return nomeMed(S.medicos[id]); }).join(', ') + '?')) return;
+      if (typeof window.cronFbUpdate !== 'function') { toast('Firebase ainda não carregou. Tente de novo.', 'error'); return; }
+      var up = {}, agora = new Date().toISOString(), salvos = {};
+      ids.forEach(function (id) { up['crono/medicos/' + id + '/whatsapp'] = porMed[id]; up['crono/medicos/' + id + '/atualizadoEm'] = agora; salvos[id] = 1; });
+      var btn = $('cronZapSalvar'); btn.disabled = true;
+      window.cronFbUpdate(up).then(function () {
+        S.zap = null; $('cronZapTexto').value = '';
+        $('cronZapPrevia').innerHTML = '<div class="cal-msg info">' + ids.length + ' número(s) salvo(s).</div>';
+        zapFaltam(salvos); toast(ids.length + ' número(s) de WhatsApp salvo(s)', 'success');
+      }).catch(function (e) { btn.disabled = false; toast('Não foi possível salvar: ' + ((e && (e.code || e.message)) || 'erro'), 'error'); });
+    };
 
     function confSitItem(x) {
       var s = x.conf.situacao;
@@ -3311,6 +3520,8 @@
         var b = ev.target.closest('[data-med]'); if (!b) return;
         if (b.getAttribute('data-ac') === 'edit') window.cronMedAbrir(b.getAttribute('data-med')); else excluirMedico(b.getAttribute('data-med'));
       });
+      $('cronZapPrevia').addEventListener('change', zapMudou);   // [v3.3]
+      $('cronZapArq').addEventListener('change', function () { if (this.files && this.files[0]) zapLerArquivo(this.files[0]); this.value = ''; });   // [v3.3]
       $('cronMedProf').addEventListener('change', function () {
         var p = (S.profs || {})[this.value]; if (!p) return;
         if (!$('cronMedNome').value.trim()) { var t = String(p.nome || '').trim().split(/\s+/); $('cronMedNome').value = t[0] || ''; if (!$('cronMedSobrenome').value.trim()) $('cronMedSobrenome').value = t.slice(1).join(' '); }
@@ -4276,6 +4487,15 @@
     .cron-msg-previa{margin-bottom:14px;padding:14px 16px;border-radius:12px;background:#dcfce7;color:#14532d;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;}
     #cronModalMsg textarea{width:100%;resize:vertical;line-height:1.5;}
     #cronModalMsg .cron-mfoot{flex-wrap:wrap;}
+    /* [v3.3] prévia da importação de WhatsApp: três colunas que cabem no celular */
+    .cron-zap-tbl{table-layout:fixed;}
+    .cron-zap-tbl th:first-child{width:34px;}
+    .cron-zap-tbl th:nth-child(2){width:44%;}
+    .cron-zap-tbl td{overflow-wrap:anywhere;vertical-align:top;}
+    .cron-zap-tbl .f-select{width:100%;max-width:100%;}
+    .cron-zap-chk{width:18px;height:18px;}
+    .cron-zap-sit{font-size:11px;font-weight:700;margin-top:4px;}
+    @media(max-width:600px){.cron-zap-tbl,.cron-zap-tbl tbody{display:block;}.cron-zap-tbl thead{display:none;}.cron-zap-tbl tr{display:grid;grid-template-columns:30px minmax(0,1fr);border-bottom:1px solid var(--gray-200);padding:4px 0;}.cron-zap-tbl td{border-bottom:0;padding:3px 4px;}.cron-zap-tbl td:nth-child(3){grid-column:2;}}
     @media(max-width:640px){
       .cron-conf-passos{grid-template-columns:1fr 1fr;}
       .cron-conf-passos button small{display:none;}
