@@ -1,3 +1,4 @@
+<!-- VERSION: v2.3 | login.html | 29/11/2026 | "Gerar agenda" abre em uma janela sobre a tela inicial, sem sair do login. -->
 <!-- VERSION: v2.2 | login.html | 28/11/2026 | Cronograma da tela inicial mostra o texto escrito na sala (anotação) por inteiro, em cinza, e não o conta nos indicadores. -->
 <!-- VERSION: v2.1 | login.html | 27/11/2026 | "Imprimir semana" da tela inicial sai na mesma folha do Dashboard (js/cron-folha-semana.js). -->
 <!-- VERSION: v1.9 | login.html | 19/11/2026 | Vitrine do cronograma, KPIs e botão Gerar agenda só para admin ou perms.cronograma (sem leitura de crono/dias para os demais). Só adições. -->
@@ -14,7 +15,7 @@
   <script src="js/firebase-config.js?v=10.6"></script>
   <script src="js/shared-utils.js?v=10.6"></script>
   <script src="js/cron-folha-semana.js?v=10.6"></script><!-- [v2.1] folha semanal impressa -->
-  <link rel="stylesheet" href="css/pages/login-1.css?v=10.6">
+  <link rel="stylesheet" href="css/pages/login-1.css?v=10.7">
   <link rel="stylesheet" href="css/portal-interaction.css?v=10.6" media="screen">
 </head>
 <body>
@@ -24,6 +25,16 @@
     <div class="sp-title">SIM CLINICA MÉDICA E ODONTOLOGICA LTDA</div>
     <div class="sp-sub">Carregando portal</div>
     <div class="sp-dots"><span></span><span></span><span></span></div>
+  </div>
+
+  <!-- [v10.7] Gerador de agenda em janela, sem sair da tela inicial (o iframe é criado ao abrir) -->
+  <div class="hc-genm" id="hcGenModal" role="dialog" aria-modal="true" aria-label="Gerador de agenda">
+    <div class="hc-genm-box" id="hcGenBox">
+      <div class="hc-genm-espera" id="hcGenEspera">
+        <span id="hcGenMsg">Carregando o gerador…</span>
+        <button type="button" class="hc-btn" onclick="hcFecharGerador()">Cancelar</button>
+      </div>
+    </div>
   </div>
 
   <div class="s-overlay" id="sOverlay">
@@ -97,7 +108,7 @@
             <div class="hc-kpi"><div class="hc-kpi-i" style="background:#dcfce7;color:#166534;"><i class="fas fa-user-doctor"></i></div><div><div class="hc-kpi-n" id="hcK2">—</div><div class="hc-kpi-l">Médicos hoje</div></div></div>
             <div class="hc-kpi"><div class="hc-kpi-i" style="background:#f3e8ff;color:#6b21a8;"><i class="fas fa-lock-open"></i></div><div><div class="hc-kpi-n" id="hcK3">—</div><div class="hc-kpi-l">Agendas abertas</div></div></div>
           </div>
-          <button type="button" class="hc-gerar" id="hcBtnGerar" onclick="abrirSistema('pages/cronograma.html?gerar=1','Gerador de agenda')"><i class="fas fa-file-lines"></i> Gerar agenda</button>
+          <button type="button" class="hc-gerar" id="hcBtnGerar" onclick="hcAbrirGerador()"><i class="fas fa-file-lines"></i> Gerar agenda</button>
         </div>
       </div>
       <section class="hc" id="homeCronograma" aria-label="Cronograma" style="display:none;">
@@ -234,6 +245,7 @@
     onAuthStateChanged(auth, async user => {
       const sessao = ++sessaoPortal;
       if (!user || sessionStorage.getItem('uid') !== user.uid) {
+        window.hcFecharGerador(); // [v10.7] outra sessão: não deixa o gerador aberto
         ['uid', 'usuario', 'primeiroNome', 'email', 'perms', 'sistema'].forEach(chave => sessionStorage.removeItem(chave));
       }
       clearTimeout(_loginTimeout);
@@ -653,6 +665,42 @@
       document.getElementById('sOverlay').classList.add('show');
       setTimeout(() => irPara(arquivo), 900);
     };
+
+    // [v10.7] "Gerar agenda": o mesmo gerador do Cronograma, dentro de uma janela sobre a tela inicial
+    let hcGenTimer = null;
+    window.hcAbrirGerador = function() {
+      window.hcFecharGerador();
+      const espera = document.getElementById('hcGenEspera'), msg = document.getElementById('hcGenMsg');
+      msg.textContent = 'Carregando o gerador…'; espera.hidden = false;
+      const f = document.createElement('iframe');
+      f.id = 'hcGenFrame'; f.title = 'Gerador de agenda'; f.src = 'pages/cronograma.html?gerar=1&janela=1';
+      document.getElementById('hcGenBox').insertBefore(f, espera);
+      document.getElementById('hcGenModal').classList.add('show');
+      document.body.style.overflow = 'hidden';
+      const inicio = Date.now();
+      hcGenTimer = setInterval(() => {
+        let m = null;
+        try { m = f.contentDocument && f.contentDocument.getElementById('genModal'); } catch (e) {}
+        if (m && m.classList.contains('open')) { espera.hidden = true; clearInterval(hcGenTimer); f.focus(); }
+        else if (Date.now() - inicio > 20000) msg.textContent = 'O gerador está demorando. Cancele e tente de novo.';
+      }, 200);
+    };
+    window.hcFecharGerador = function() {
+      clearInterval(hcGenTimer);
+      const f = document.getElementById('hcGenFrame'), j = document.getElementById('hcGenModal');
+      if (f) f.remove();
+      if (!j.classList.contains('show')) return;
+      j.classList.remove('show');
+      document.body.style.overflow = '';
+      document.getElementById('hcBtnGerar').focus();
+    };
+    // o botão de fechar do gerador avisa a página que o abriu
+    window.addEventListener('message', e => {
+      if (e.origin !== location.origin || !e.data || e.data.tipo !== 'portal:voltar') return;
+      const f = document.getElementById('hcGenFrame');
+      if (f && e.source === f.contentWindow) window.hcFecharGerador();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') window.hcFecharGerador(); });
 
     window.toggleOlho = function() {
       const i = document.getElementById('fSenha');

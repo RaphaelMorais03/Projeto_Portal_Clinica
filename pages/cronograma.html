@@ -40,11 +40,15 @@
       var r = document.documentElement;
       r.classList.add('cron-espera');
       if (new URLSearchParams(window.location.search).get('gerar') === '1') r.classList.add('cron-so-gerar');
+      if (new URLSearchParams(window.location.search).get('janela') === '1') r.classList.add('cron-janela'); // [v10.7]
       window.setTimeout(function () { r.classList.remove('cron-espera'); }, 15000);
     })();
   </script>
   <style>
     html.cron-espera .content,html.cron-so-gerar .content{visibility:hidden;}
+    /* [v10.7] dentro da janela da tela inicial: o gerador ocupa a janela inteira, sem a segunda moldura */
+    html.cron-janela #genModal{padding:0;}
+    html.cron-janela #genModal .modal-full{width:100%;max-width:none;height:100%;max-height:none;border-radius:0;box-shadow:none;}
     html.cron-espera:not(.cron-so-gerar) body::after{content:'Carregando cronograma…';position:fixed;left:0;right:0;top:45%;text-align:center;font:600 14px 'Inter',sans-serif;color:#475569;}
   </style>
 </head>
