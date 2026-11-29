@@ -136,4 +136,10 @@
     html[data-pagina="caixa"] div:has(> .panel > #odTotPix) > .panel { margin-bottom:0; }
     html[data-pagina="caixa"] div:has(> .panel > #odTotGeral) > .panel:last-child { grid-column:1/-1; }
   }
+
+  /* ── [v10.6] Toque: botão só com ícone tem área mínima; no celular os campos usam 16px (iPhone não dá zoom) ── */
+  html[data-pagina] button[data-so-icone] { min-width:28px; min-height:28px; }
+  @media (max-width:640px) {
+    html[data-pagina] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea) { font-size:16px !important; }
+  }
 }

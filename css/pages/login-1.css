@@ -228,3 +228,6 @@
     .hc-sit span{display:block;font-size:12px;font-weight:600;margin-top:1px;}
     .hc-sag{background:var(--gray-100);border-radius:8px;padding:9px 12px;text-align:center;font-size:12px;font-weight:700;color:var(--gray-600);margin-top:8px;}
     .hc-vfol{width:100%;margin-top:14px;}
+
+/* [v10.6] Celular: filtros da tela inicial em 16px (iPhone não dá zoom) */
+@media screen and (max-width:640px){ .hc-sel{font-size:16px !important;} }

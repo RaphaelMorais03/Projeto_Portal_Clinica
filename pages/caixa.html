@@ -18,13 +18,13 @@
   <title>Caixa</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <script src="../js/firebase-config.js"></script>
-  <script src="../js/shared-utils.js"></script>
-  <link rel="stylesheet" href="../css/pages/caixa-1.css">
-  <link rel="stylesheet" href="../css/portal-interaction.css" media="screen">
+  <script src="../js/firebase-config.js?v=10.6"></script>
+  <script src="../js/shared-utils.js?v=10.6"></script>
+  <link rel="stylesheet" href="../css/pages/caixa-1.css?v=10.6">
+  <link rel="stylesheet" href="../css/portal-interaction.css?v=10.6" media="screen">
   <!-- [v10.0] Visual do Dashboard (só tela) e cor do tema -->
-  <link rel="stylesheet" href="../css/portal-visual.css" media="screen">
-  <script src="../js/portal-cor.js"></script>
+  <link rel="stylesheet" href="../css/portal-visual.css?v=10.6" media="screen">
+  <script src="../js/portal-cor.js?v=10.6"></script>
 </head>
 <body>
   <div class="red-bar"></div>
@@ -2290,6 +2290,19 @@
 
     // [v9.0] Ignora leituras pendentes de callbacks de sessão anteriores.
     let versaoSessaoCaixa = 0;
+    // [v10.6] tela de aviso para conta sem permissão de Caixa
+    function cxSemAcesso() {
+      if (document.getElementById('cxSemAcesso')) return;
+      const aviso = document.createElement('div');
+      aviso.id = 'cxSemAcesso';
+      aviso.setAttribute('role', 'alertdialog');
+      aviso.setAttribute('aria-label', 'Sem acesso ao Caixa');
+      aviso.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;';
+      aviso.innerHTML = '<strong style="font-size:18px;color:#0f172a;">Sua conta não tem acesso ao Caixa</strong>' +
+        '<span style="font-size:14px;color:#475569;">Peça ao administrador para liberar a permissão "Caixa".</span>' +
+        '<a href="../login.html" style="padding:11px 22px;border-radius:10px;background:#0f172a;color:#fff;font-weight:700;text-decoration:none;">Voltar ao portal</a>';
+      document.body.appendChild(aviso);
+    }
     onAuthStateChanged(_auth, async user => {
       const sessao = ++versaoSessaoCaixa;
       const sessaoAtiva = () => sessao === versaoSessaoCaixa && _auth.currentUser?.uid === user?.uid;
@@ -2297,6 +2310,18 @@
       _unsubs.splice(0).forEach(cancelar => cancelar());
       if (!user) { window.USER_UID = null; voltarAoLogin(); return; }
       if (!sessaoAtiva()) return;
+      // [v10.6] só quem tem permissão de Caixa (ou conferência do Financeiro) usa a tela.
+      // Não atrasa a abertura, e falha de leitura não bloqueia a operação.
+      get(ref(_db, 'admin/usuarios/' + user.uid + '/perms')).then(snap => {
+        if (!sessaoAtiva()) return;
+        const p = snap.val() || {};
+        let conferindo = false;
+        try {
+          conferindo = new URLSearchParams(location.search).get('conferir') === '1' &&
+            !!(p.financeiro || JSON.parse(sessionStorage.getItem('perms') || '{}').financeiro);
+        } catch (e) {}
+        if (!(p.admin || p.caixa || conferindo)) cxSemAcesso();
+      }).catch(e => console.warn('[caixa] acesso:', e));
       window._nfDiaDepartamentoReal = '';
 
       // Identificador único do usuário — separa dados de caixa por login

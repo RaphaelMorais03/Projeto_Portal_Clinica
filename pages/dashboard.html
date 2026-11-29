@@ -1,3 +1,4 @@
+<!-- VERSION: v10.6 | dashboard.html | 29/11/2026 | Fechamentos: só desenha com a aba aberta; filtro com todos os meses registrados; aviso de "sem pagamento" conta apenas dinheiro. -->
 <!-- VERSION: v8.3 | dashboard.html | 28/11/2026 | Botão "Nova agenda" no topo: abre o Cronograma no painel e a janela para lançar os dias que o médico passou (cronograma.html v3.1). -->
 <!-- VERSION: v8.2 | dashboard.html | 28/11/2026 | Visual: avatar no topo, ícones dos indicadores do "Hoje" em caixas coloridas e barra lateral flutuante no computador. Já fazem parte deste arquivo: v7.6 (Confirmação no menu do Cronograma) e v8.1 (camada visual e seletor de cor). -->
 <!-- VERSION: v7.5 | dashboard.html | 27/11/2026 | Menu do Cronograma na barra lateral passa a ter três itens: Abertura, Agendas e Grades (as telas viram abas dentro do cronograma). -->
@@ -22,13 +23,13 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <script src="../js/firebase-config.js"></script>
-  <script src="../js/shared-utils.js"></script>
-  <link rel="stylesheet" href="../css/pages/dashboard-1.css">
+  <script src="../js/firebase-config.js?v=10.6"></script>
+  <script src="../js/shared-utils.js?v=10.6"></script>
+  <link rel="stylesheet" href="../css/pages/dashboard-1.css?v=10.6">
 
   <!-- ═══════════ NF EM LOTE — estilos nativos com tokens do dashboard ═══════════ -->
-  <link rel="stylesheet" href="../css/pages/dashboard-2.css">
-  <link rel="stylesheet" href="../css/portal-interaction.css" media="screen">
+  <link rel="stylesheet" href="../css/pages/dashboard-2.css?v=10.6">
+  <link rel="stylesheet" href="../css/portal-interaction.css?v=10.6" media="screen">
 </head>
 <body>
   <div id="toastBox"></div>
@@ -519,17 +520,26 @@
     var _fechEditId = null;
     var _fechEditItens = [];
 
+    // [v10.6] últimos 6 meses + todo mês que tenha fechamento registrado
     function preencherMesFech() {
       var sel = document.getElementById('fechMesSelect');
-      if (!sel || sel.options.length > 1) return;
+      if (!sel) return;
       var meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-      var now = new Date(), opts = '';
+      var now = new Date(), tem = {};
       for (var i = 0; i < 6; i++) {
         var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        var val = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
-        opts += '<option value="' + val + '">' + meses[d.getMonth()] + ' ' + d.getFullYear() + '</option>';
+        tem[d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0')] = 1;
       }
-      sel.innerHTML = opts;
+      Object.keys(_fechDados || {}).forEach(function (k) {
+        var m = String((_fechDados[k] || {}).criadoEm || '').slice(0, 7);
+        if (/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) tem[m] = 1;
+      });
+      var lista = Object.keys(tem).sort().reverse();
+      if (sel.getAttribute('data-meses') === lista.join()) return;
+      var atual = sel.value, mesHoje = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
+      sel.innerHTML = lista.map(function (v) { return '<option value="' + v + '">' + meses[+v.slice(5) - 1] + ' ' + v.slice(0, 4) + '</option>'; }).join('');
+      sel.value = tem[atual] ? atual : mesHoje;
+      sel.setAttribute('data-meses', lista.join());
     }
 
     window._fechGruposAbertos = {};
@@ -576,6 +586,9 @@
     window.renderFechTab = function() {
       var container = document.getElementById('fechTabContent');
       if (!container) return;
+      // [v10.6] com a aba fechada não desenha nada (antes montava todos os registros escondidos a cada mudança)
+      if (!container.getClientRects().length) return;
+      preencherMesFech();
       var mes   = (document.getElementById('fechMesSelect')  || {}).value || '';
       var busca = ((document.getElementById('fechSearchInput') || {}).value || '').toLowerCase().trim();
 
@@ -2382,7 +2395,7 @@
       }).sort().reverse();
 
       var fechPend = Object.keys(typeof _fechDados !== 'undefined' ? _fechDados : {}).map(function(k){ return _fechDados[k]; })
-        .filter(function(r){ return r && !r.pagoHoje; });
+        .filter(function(r){ return r && r.formaPagamento === 'dinheiro' && !r.pagoHoje; });   // [v10.6] "Pago hoje?" só existe para dinheiro
 
       /* alertas */
       var alerts = [];
@@ -2392,7 +2405,7 @@
       }
       if (fechPend.length) {
         var nomes = fechPend.slice(0, 2).map(function(r){ return (r.profissional && r.profissional.nome) || '—'; }).join(' · ') + (fechPend.length > 2 ? ' · +' + (fechPend.length - 2) : '');
-        alerts.push({ ic: 'fa-file-invoice-dollar', t: fechPend.length + (fechPend.length === 1 ? ' fechamento sem pagamento' : ' fechamentos sem pagamento'), s: nomes, b: 'Ver', go: "hojeIr('fech')" });
+        alerts.push({ ic: 'fa-file-invoice-dollar', t: fechPend.length + (fechPend.length === 1 ? ' fechamento em dinheiro sem pagamento' : ' fechamentos em dinheiro sem pagamento'), s: nomes, b: 'Ver', go: "hojeIr('fech')" });
       }
       var al = $h('hojeAlerts'), alL = $h('hojeAlertsList');
       if (al && alL) {
@@ -3236,7 +3249,7 @@
     var list=document.getElementById('historyList');
     if(!nflEntries.length){ list.innerHTML='<div class="empty-state">Nenhuma exportação registrada ainda.</div>'; return; }
     list.innerHTML=nflEntries.map(function(e){
-      return '<li><span><b>'+nflFormatDateBR(e.date)+'</b>'+(e.note?' — '+e.note:'')+(e.count?'<span class="meta"> · '+e.count+' linha(s)</span>':'')+
+      return '<li><span><b>'+esc(nflFormatDateBR(e.date))+'</b>'+(e.note?' — '+esc(e.note):'')+(e.count?'<span class="meta"> · '+esc(e.count)+' linha(s)</span>':'')+  /* [v10.6] esc() */
         '</span><button class="del" onclick="nflDeleteEntry('+e.ts+')">Remover</button></li>';
     }).join('');
   }
@@ -3522,7 +3535,7 @@
     var usedFields={};
     for(var i=0;i<nflNumCols;i++){
       var label=nflCleanCell(headerRow[i]||('Coluna '+(i+1)));
-      headHtml+='<th>'+label+'</th>';
+      headHtml+='<th>'+esc(label)+'</th>';  /* [v10.6] */
       var guess=NFL_KNOWN_HEADERS[nflNormHeaderKey(headerRow[i]||'')]||nflGuessFieldColumn(dataRows,i,10);
       if(guess&&usedFields[guess]){ guess=''; }
       if(guess) usedFields[guess]=true;
@@ -3533,7 +3546,7 @@
     headHtml+='</tr>';selectHtml+='</tr>';
     for(var p=0;p<previewCount;p++){
       previewHtml+='<tr>';
-      for(var i=0;i<nflNumCols;i++) previewHtml+='<td><i>'+((dataRows[p][i]||'').toString().slice(0,25)||'(vazio)')+'</i></td>';
+      for(var i=0;i<nflNumCols;i++) previewHtml+='<td><i>'+esc((dataRows[p][i]||'').toString().slice(0,25)||'(vazio)')+'</i></td>';
       previewHtml+='</tr>';
     }
     table.innerHTML=headHtml+selectHtml+previewHtml;
@@ -3637,12 +3650,12 @@
     var nomIdx=mapping.indexOf('Paciente'); if(nomIdx<0) nomIdx=mapping.indexOf('Nome');
     dataRows.forEach(function(row,i){
       var res=rows[i]; var cep=row[cepIdx]||''; var nom=nomIdx>=0?(row[nomIdx]||''):'';
-      if(!res) html+='<tr><td>'+nom+'</td><td>'+cep+'</td><td style="color:var(--gray-400)">sem CEP</td></tr>';
-      else if(res.ok) html+='<tr><td>'+nom+'</td><td>'+cep+'</td><td style="color:var(--green)">✓ '+res.logradouro+', '+res.bairro+', '+res.cidade+'/'+res.uf+'</td></tr>';
-      else html+='<tr><td>'+nom+'</td><td>'+cep+'</td><td style="color:var(--amber)">⚠ '+res.reason+'</td></tr>';
+      if(!res) html+='<tr><td>'+esc(nom)+'</td><td>'+esc(cep)+'</td><td style="color:var(--gray-400)">sem CEP</td></tr>';  /* [v10.6] esc() */
+      else if(res.ok) html+='<tr><td>'+esc(nom)+'</td><td>'+esc(cep)+'</td><td style="color:var(--green)">✓ '+esc(res.logradouro)+', '+esc(res.bairro)+', '+esc(res.cidade)+'/'+esc(res.uf)+'</td></tr>';
+      else html+='<tr><td>'+esc(nom)+'</td><td>'+esc(cep)+'</td><td style="color:var(--amber)">⚠ '+esc(res.reason)+'</td></tr>';
     });
     table.innerHTML=html;
-    errList.innerHTML=erros.map(function(e){ return '<li style="color:var(--amber)">'+e+'</li>'; }).join('');
+    errList.innerHTML=erros.map(function(e){ return '<li style="color:var(--amber)">'+esc(e)+'</li>'; }).join('');
     window._nflCepResults=rows;
     btn.disabled=false;btn.textContent='🔍 Buscar CEP';
     if(progLbl) progLbl.style.display='none';
@@ -3859,11 +3872,11 @@
         var fmt = NFL_COL_FMT[ci];
         var disp = fmt ? fmt(v) : v;
         var mask = NFL_COL_MASK[ci] ? ' oninput="nflMaskInput(this,\''+NFL_COL_MASK[ci]+'\')"' : '';
-        var safe=disp.replace(/"/g,'&quot;');
+        var safe=esc(disp);  /* [v10.6] antes só trocava aspas */
         return '<td><input id="nflcell_'+ri+'_'+ci+'" value="'+safe+'" title="'+safe+'"'+mask+'></td>';
       }).join('');
       var tipoOpts='<option value="">—</option><option value="Consulta"'+(r.tipo==='Consulta'?' selected':'')+'>Consulta</option><option value="Exame"'+(r.tipo==='Exame'?' selected':'')+'>Exame</option>';
-      var warnCol=r.warns&&r.warns.length?'<span style="color:var(--amber);font-size:0.78rem;" title="'+r.warns.join('; ')+'">⚠ '+r.warns.length+'</span>':'';
+      var warnCol=r.warns&&r.warns.length?'<span style="color:var(--amber);font-size:0.78rem;" title="'+esc(r.warns.join('; '))+'">⚠ '+r.warns.length+'</span>':'';
       return '<tr class="'+rowClass+'">'+cells+'<td><select id="nfltipo_'+ri+'">'+tipoOpts+'</select></td><td>'+warnCol+'</td></tr>';
     }).join('');
 
@@ -3876,7 +3889,7 @@
       +'. Campos editáveis antes de baixar.';
 
     document.getElementById('errList').innerHTML=nflAlertMsgs.map(function(m){
-      return '<li style="color:var(--amber)">⚠ '+m+'</li>';
+      return '<li style="color:var(--amber)">⚠ '+esc(m)+'</li>';
     }).join('');
     document.getElementById('savedBanner').style.display='none';
     document.getElementById('sinaxySaveBanner').style.display='none';
@@ -4242,9 +4255,9 @@
       document.getElementById('dataConsulta').value=dateIso;
       var nDados=result.linhasLimpas.filter(function(r){ return r.some(function(c){ var d=(c||'').replace(/[\s.\-]/g,''); return d.length===11&&/^\d{11}$/.test(d); }); }).length;
       var nTipos=Object.keys(result.tiposPorIndice).length;
-      statusEl.innerHTML='<span style="color:var(--green)">✓ '+nDados+' paciente(s) da aba "'+achado+'"'+(nTipos>0?' — '+nTipos+' com Tipo detectado':'')+'. Clique em "Avançar → Mapear colunas".</span>';
+      statusEl.innerHTML='<span style="color:var(--green)">✓ '+nDados+' paciente(s) da aba "'+esc(achado)+'"'+(nTipos>0?' — '+nTipos+' com Tipo detectado':'')+'. Clique em "Avançar → Mapear colunas".</span>';
     }catch(e){
-      statusEl.innerHTML='<span style="color:var(--red)">'+e.message+'</span>';
+      statusEl.innerHTML='<span style="color:var(--red)">'+esc(e.message)+'</span>';
     }finally{
       btn.disabled=false;btn.textContent='🔎 Puxar dados desse dia da planilha';
     }
@@ -4300,7 +4313,7 @@
         var idSeguro=dateIso.replace(/-/g,'_');
         linhasHtml += '<tr' + (processado?' style="opacity:.55;"':'') + '>' +
           '<td>'+dataBr+'</td>' +
-          '<td>'+(extraido.colaboradores.join(', ')||'—')+'</td>' +
+          '<td>'+esc(extraido.colaboradores.join(', ')||'—')+'</td>' +  /* [v10.6] */
           '<td>'+extraido.linhas.length+'</td>' +
           '<td>'+(processado?'✓ Processada':'⏳ Pendente')+'</td>' +
           '<td>' +
@@ -4315,7 +4328,7 @@
       });
       tbl.innerHTML = nMostradas ? linhasHtml : '<tr><td>Nenhuma data pendente — tudo processado. Marque "Mostrar também as já processadas" pra ver o histórico.</td></tr>';
     }catch(e){
-      tbl.innerHTML='<tr><td style="color:var(--red)">Erro ao carregar: '+e.message+'</td></tr>';
+      tbl.innerHTML='<tr><td style="color:var(--red)">Erro ao carregar: '+esc(e.message)+'</td></tr>';
     }
   }
 
@@ -4351,7 +4364,7 @@
     } else {
       html+='<table style="margin-top:8px;width:100%;"><tr><th>Colaborador</th><th>Consultas</th><th>Exames</th><th>Sem descrição</th><th>Total</th></tr>' +
         porColaborador.map(function(c){
-          return '<tr><td>'+c.nome+'</td><td>'+c.consultas+'</td><td>'+c.exames+'</td><td>'+c.outros+'</td><td><b>'+c.total+'</b></td></tr>';
+          return '<tr><td>'+esc(c.nome)+'</td><td>'+c.consultas+'</td><td>'+c.exames+'</td><td>'+c.outros+'</td><td><b>'+c.total+'</b></td></tr>';
         }).join('') + '</table>';
     }
     tr.querySelector('td').innerHTML=html;
@@ -4471,9 +4484,9 @@
       var asTsv=linhas.map(function(r){ return r.join('\t'); }).join('\n');
       document.getElementById('nflInput').value=asTsv;
       document.getElementById('dataConsulta').value=dateIso;
-      statusEl.innerHTML='<span style="color:var(--green)">✓ '+linhas.length+' paciente(s) de '+colaboradores.length+' colaborador(es) ('+colaboradores.join(', ')+'). Clique em "Avançar → Mapear colunas" — a ordem já bate com o modelo, é só conferir.</span>';
+      statusEl.innerHTML='<span style="color:var(--green)">✓ '+linhas.length+' paciente(s) de '+colaboradores.length+' colaborador(es) ('+esc(colaboradores.join(', '))+'). Clique em "Avançar → Mapear colunas" — a ordem já bate com o modelo, é só conferir.</span>';
     }catch(e){
-      statusEl.innerHTML='<span style="color:var(--red)">'+e.message+'</span>';
+      statusEl.innerHTML='<span style="color:var(--red)">'+esc(e.message)+'</span>';
     }finally{
       btn.disabled=false;btn.textContent='📥 Puxar do Caixa nessa data';
     }
@@ -4552,7 +4565,7 @@
     var previewCount=Math.min(2,cd.dataRows.length);
     for(var i=0;i<numCols;i++){
       var label=cd.headerRow[i]||('Coluna '+(i+1));
-      headHtml+='<th>'+label+'</th>';
+      headHtml+='<th>'+esc(label)+'</th>';
       var guess=NFL_KNOWN_CONF_HEADERS[nflNormHeaderKey(cd.headerRow[i]||'')]||nflConfGuessField(cd.dataRows[0]?cd.dataRows[0][i]:'');
       var opts='<option value="">— Não usar —</option>';
       NFL_CONF_FIELDS.forEach(function(f){ opts+='<option value="'+f+'"'+(f===guess?' selected':'')+'>'+f+'</option>'; });
@@ -4561,7 +4574,7 @@
     headHtml+='</tr>';selectHtml+='</tr>';
     for(var p=0;p<previewCount;p++){
       previewHtml='<tr>';
-      for(var i=0;i<numCols;i++) previewHtml+='<td><i>'+((cd.dataRows[p][i]||'').toString().slice(0,20)||'(vazio)')+'</i></td>';
+      for(var i=0;i<numCols;i++) previewHtml+='<td><i>'+esc((cd.dataRows[p][i]||'').toString().slice(0,20)||'(vazio)')+'</i></td>';
       previewHtml+='</tr>';
     }
     table.innerHTML=headHtml+selectHtml+previewHtml;
@@ -4663,7 +4676,7 @@
       if(r.nfDup){dupBadge='<span class="badge err">⚠ NF em duplicidade</span>';rowClass='error';}
       else if(r.dup&&r.dup.suspeita){dupBadge='<span class="badge err">⚠ Mesmo CPF+valor '+r.dup.total+'x</span>';rowClass='error';}
       else if(r.dup){dupBadge='<span class="badge warn">'+r.dup.total+'x pagamentos</span>';}
-      html+='<tr class="'+rowClass+'"><td>'+r.nome+'</td><td>'+r.cpf+'</td><td>'+r.valor+'</td><td>'+badge+'</td><td>'+( r.nfNumero||'—')+'</td><td>'+(r.nfValor||'—')+'</td><td>'+dupBadge+'</td></tr>';
+      html+='<tr class="'+rowClass+'"><td>'+esc(r.nome)+'</td><td>'+esc(r.cpf)+'</td><td>'+esc(r.valor)+'</td><td>'+badge+'</td><td>'+esc(r.nfNumero||'—')+'</td><td>'+esc(r.nfValor||'—')+'</td><td>'+dupBadge+'</td></tr>';  /* [v10.6] esc() */
     });
     document.getElementById('confResultTable').innerHTML=html;
     nflCloseStep('ov-conf3');
@@ -4717,7 +4730,7 @@
           +'<button onclick="nflSinSelecionarLote(\''+l._key+'\')">Selecionar →</button></div>';
       }).join('');
     }catch(e){
-      container.innerHTML='<div class="empty-state" style="color:var(--red)">Erro ao carregar: '+e.message+'</div>';
+      container.innerHTML='<div class="empty-state" style="color:var(--red)">Erro ao carregar: '+esc(e.message)+'</div>';
     }
   }
 
@@ -4786,7 +4799,7 @@
     var previewCount=Math.min(2,cd.dataRows.length);
     for(var i=0;i<numCols;i++){
       var label=cd.headerRow[i]||('Coluna '+(i+1));
-      headHtml+='<th>'+label+'</th>';
+      headHtml+='<th>'+esc(label)+'</th>';
       var guess=NFL_KNOWN_CONF_HEADERS[nflNormHeaderKey(cd.headerRow[i]||'')]||nflConfGuessField(cd.dataRows[0]?cd.dataRows[0][i]:'');
       var opts='<option value="">— Não usar —</option>';
       NFL_CONF_FIELDS.forEach(function(f){ opts+='<option value="'+f+'"'+(f===guess?' selected':'')+'>'+f+'</option>'; });
@@ -4795,7 +4808,7 @@
     headHtml+='</tr>';selectHtml+='</tr>';
     for(var p=0;p<previewCount;p++){
       previewHtml='<tr>';
-      for(var i=0;i<numCols;i++) previewHtml+='<td><i>'+((cd.dataRows[p][i]||'').toString().slice(0,20)||'(vazio)')+'</i></td>';
+      for(var i=0;i<numCols;i++) previewHtml+='<td><i>'+esc((cd.dataRows[p][i]||'').toString().slice(0,20)||'(vazio)')+'</i></td>';
       previewHtml+='</tr>';
     }
     table.innerHTML=headHtml+selectHtml+previewHtml;
@@ -4854,7 +4867,7 @@
     ordered.forEach(function(r){
       var rowClass=r.status==='emitida'?'':'error';
       var badge=r.status==='emitida'?'<span class="badge ok">✅ Emitida</span>':r.status==='recusada'?'<span class="badge err">⚠ Recusada</span>':'<span class="badge err">❌ Não emitida</span>';
-      html+='<tr class="'+rowClass+'"><td>'+r.nome+'</td><td>'+r.cpf+'</td><td>'+r.valor+'</td><td>'+(r.tipo||'—')+'</td><td>'+badge+'</td><td>'+(r.nfNumero||'—')+'</td><td>'+(r.nfValor||'—')+'</td></tr>';
+      html+='<tr class="'+rowClass+'"><td>'+esc(r.nome)+'</td><td>'+esc(r.cpf)+'</td><td>'+esc(r.valor)+'</td><td>'+esc(r.tipo||'—')+'</td><td>'+badge+'</td><td>'+esc(r.nfNumero||'—')+'</td><td>'+esc(r.nfValor||'—')+'</td></tr>';  /* [v10.6] esc() */
     });
     document.getElementById('sinResultTable').innerHTML=html;
     document.getElementById('sinResultadoCard').style.display='block';
@@ -5075,7 +5088,7 @@
       var totalPreenchidos=0;
       resumo.forEach(function(r){
         totalPreenchidos+=r.preenchidos||0;
-        html+='<tr><td>'+r.dia+'</td><td>'+(r.status==='ok'?r.preenchidos:('⚠ '+r.status))+'</td><td>'+(r.status==='ok'?r.jaTinham:'—')+'</td><td>'+(r.status==='ok'?r.semMatch:'—')+'</td></tr>';
+        html+='<tr><td>'+esc(r.dia)+'</td><td>'+(r.status==='ok'?r.preenchidos:('⚠ '+esc(r.status)))+'</td><td>'+(r.status==='ok'?r.jaTinham:'—')+'</td><td>'+(r.status==='ok'?r.semMatch:'—')+'</td></tr>';
       });
       document.getElementById('preencherResumoTable').innerHTML=html;
 
@@ -6315,7 +6328,21 @@
       var secEl = sec('Configuração');
       if (refSec) { sb.insertBefore(secEl, refSec); sb.insertBefore(btn, refSec); } else { sb.appendChild(secEl); sb.appendChild(btn); }
 
+      /* [v10.6] o título do topo acompanha o painel do Cronograma (ficava "Hoje") */
+      var tituloAntes = null;
+      function topo(){ return [document.querySelector('.s-header .s-logo-name'), document.querySelector('.s-header .s-logo-sub')]; }
+      function titular(){
+        var t = topo(); if (!t[0] || !t[1] || tituloAntes) return;
+        t.forEach(function(el){ if (!el.getAttribute('data-orig')) el.setAttribute('data-orig', el.textContent); });
+        tituloAntes = [t[0].textContent, t[1].textContent];
+        t[0].textContent = 'Cronograma'; t[1].textContent = 'Agenda dos médicos';
+      }
+      function destitular(){
+        var t = topo(); if (!t[0] || !t[1] || !tituloAntes) return;
+        t[0].textContent = tituloAntes[0]; t[1].textContent = tituloAntes[1]; tituloAntes = null;
+      }
       function abrir(){
+        titular();
         if (!panel) {
           panel = document.createElement('div'); panel.className = 'dsh-crono-panel'; panel.id = 'dshCronoPanel';
           var f = document.createElement('iframe'); f.title = 'Cronograma (administração)'; f.src = 'cronograma.html?embed=1';
@@ -6324,7 +6351,7 @@
         panel.classList.add('show');
         sb.querySelectorAll('.saas-nav').forEach(function(b){ b.classList.toggle('active', b === btn); });
       }
-      function fechar(){ if (panel) panel.classList.remove('show'); btn.classList.remove('active'); }
+      function fechar(){ destitular(); if (panel) panel.classList.remove('show'); btn.classList.remove('active'); }
       btn.addEventListener('click', function(){
         abrir();
         if (window.innerWidth <= 1024) window.dshFecharMenu();
@@ -8302,7 +8329,7 @@
 })();
   </script>
   <!-- [v1.1] Pesquisa de satisfação (modal de estrelas) — config em js/pesquisa-satisfacao.js -->
-  <script type="module" src="../js/pesquisa-satisfacao.js"></script>
+  <script type="module" src="../js/pesquisa-satisfacao.js?v=10.6"></script>
 <script>
 /* [v8.2] avatar do topo: usa o nome que já aparece na saudação do "Hoje" (não lê nem grava no banco) */
 (function () {

@@ -11,11 +11,11 @@
   <title>Portal Pirituba</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <script src="js/firebase-config.js"></script>
-  <script src="js/shared-utils.js"></script>
-  <script src="js/cron-folha-semana.js"></script><!-- [v2.1] folha semanal impressa -->
-  <link rel="stylesheet" href="css/pages/login-1.css">
-  <link rel="stylesheet" href="css/portal-interaction.css" media="screen">
+  <script src="js/firebase-config.js?v=10.6"></script>
+  <script src="js/shared-utils.js?v=10.6"></script>
+  <script src="js/cron-folha-semana.js?v=10.6"></script><!-- [v2.1] folha semanal impressa -->
+  <link rel="stylesheet" href="css/pages/login-1.css?v=10.6">
+  <link rel="stylesheet" href="css/portal-interaction.css?v=10.6" media="screen">
 </head>
 <body>
   <!-- ── Splash de carregamento ── -->
@@ -591,8 +591,8 @@
       if (isAdmin || perms.financeiro) document.getElementById('cardFinanceiro').style.display = 'flex';
       if (isAdmin || perms.exames)     document.getElementById('cardExames').style.display     = 'flex';
       // [v1.5] cardCronograma não é mais exibido: o cronograma agora aparece direto na tela inicial (vitrine) e a configuração fica no Dashboard (admin)
-      // Caixa: visível para todos os usuários autenticados
-      document.getElementById('cardCaixa').style.display = 'flex';
+      // [v10.6] Caixa: admin e quem tem perms.caixa
+      if (isAdmin || perms.caixa)      document.getElementById('cardCaixa').style.display      = 'flex';
       iniciarNovidades();
       if (isAdmin)                     document.getElementById('cardAdmin').style.display      = 'flex';
       if (isAdmin)                     document.getElementById('cardDashboard').style.display  = 'flex';
@@ -765,7 +765,7 @@
   </div>
 
   <!-- [v1.2] Pesquisa de satisfação: abre automático após o login (config em js/pesquisa-satisfacao.js) -->
-  <script type="module" src="js/pesquisa-satisfacao.js"></script>
+  <script type="module" src="js/pesquisa-satisfacao.js?v=10.6"></script>
 
 </body>
 </html>
