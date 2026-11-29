@@ -2,6 +2,7 @@
 <!-- VERSION: v2.1 | cronograma.html | 24/11/2026 | Visual unificado: passa a usar ../css/portal-theme.css (mesmos valores da v1.5). Só CSS de tela; folha impressa, regras de impressão, IDs e funções intactos. -->
 <!-- VERSION: v3.2 | cronograma.html | 29/11/2026 | Um lugar para ver e um para editar: a página só aparece no painel do Dashboard (admin) ou como gerador de agenda; aberta direto, leva ao Dashboard (admin) ou à tela inicial. -->
 <html lang="pt-BR" data-pagina="cronograma">
+<!-- VERSION: v3.4 | cronograma.html | 29/11/2026 | [v10.3] Grades viram só referência: abrir o cronograma, salvar ou importar grade não cria, altera nem retira datas em crono/dias; botão "Atualizar datas agora" escondido. Nenhum ID, função global, caminho ou dado alterado. -->
 <!-- VERSION: v3.1 | cronograma.html | 28/11/2026 | "Nova agenda" (aberta pelo botão do Dashboard, só admin): marca vários dias que o médico passou, grava como atendimentos manuais, marca a Coleta do mês como recebida e permite cancelar datas da grade (sem apagar). Nenhum caminho novo no banco. -->
 <!-- VERSION: v3.3 | cronograma.html | 29/11/2026 | Importar WhatsApp dos médicos (Grades › Médicos, só admin): lista colada ou arquivo .vcf/.csv/.txt, prévia com o médico sugerido; grava só whatsapp e atualizadoEm em crono/medicos/{id}. -->
 <!-- VERSION: v3.0 | cronograma.html | 28/11/2026 | Verificar cronograma: escrever direto em uma sala, sem cadastro (agenda com origem "avulso"). Anotação divide sala com médico, sai na folha e no PDF e não entra em confirmação, abertura nem grades. -->
@@ -402,13 +403,13 @@
         <div class="panel-header">
           <div class="panel-title"><i class="fas fa-calendar-check"></i> Grades de abertura</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn-s" onclick="cronGrdAtualizar()" title="Confere as grades e leva ao cronograma o que estiver faltando"><i class="fas fa-rotate"></i> Atualizar datas agora</button>
+            <button type="button" class="btn-s" onclick="cronGrdAtualizar()" style="display:none" title="Confere as grades e leva ao cronograma o que estiver faltando"><i class="fas fa-rotate"></i> Atualizar datas agora</button>
             <button type="button" class="btn-s" id="cronGrdBtnArquivo" title="Cria as grades de um arquivo, com prévia antes de gravar"><i class="fas fa-file-import"></i> Importar arquivo</button>
             <button type="button" class="btn-p" onclick="cronGrdAbrir()"><i class="fas fa-plus"></i> Nova grade</button>
           </div>
         </div>
         <!-- [v2.4] -->
-        <p class="cron-help">Cadastre os dias e horários de cada agenda. Ao salvar uma grade ativa, as datas entram no cronograma (a partir de dezembro de 2026, até o fim do 3º mês à frente). Médico que já tem o mês lançado não recebe datas repetidas, e data alterada à mão não é trocada.</p>
+        <p class="cron-help">Cadastre os dias e horários de cada agenda como referência. A grade não cria datas: elas entram no cronograma só pelo registro (Abertura ou Agendas).</p><!-- [v10.3] -->
         <div id="cronGrdDatasBox" class="cron-grd-datas" style="display:none"></div>
         <input type="file" id="cronGrdFile" accept=".json,application/json" style="display:none">
         <div id="cronGrdImpBox" style="display:none;margin-bottom:16px;border:1px solid #e5e7eb;border-radius:10px;padding:14px;background:#f9fafb;"></div>
@@ -4257,8 +4258,10 @@
       });
     }
     // uma execução de cada vez
+    // [v10.3] agendas entram só por registro: a grade não cria, altera nem retira datas. Para religar: true.
+    var GRD_GERA_DATAS = false;
     function grdSincronizar(opts) {
-      if (!isAdmin() || !S.grdOk || S.grdErro || !S.medOk || typeof window.cronFbDias !== 'function' || typeof window.cronFbUpdate !== 'function') return Promise.resolve(null);
+      if (!GRD_GERA_DATAS || !isAdmin() || !S.grdOk || S.grdErro || !S.medOk || typeof window.cronFbDias !== 'function' || typeof window.cronFbUpdate !== 'function') return Promise.resolve(null);
       S.grdFila = (S.grdFila || Promise.resolve()).then(function () { return grdExecutar(opts); }).then(function (r) { S.grdUlt = r; grdMostrarDatas(); return r; })
         .catch(function (e) { console.warn('[cronograma] datas das grades:', e && e.message); return null; });
       return S.grdFila;
@@ -4270,6 +4273,7 @@
       grdSincronizar({ modo: 'criar', silencioso: true, auto: true });
     }
     window.cronGrdAtualizar = function () {
+      if (!GRD_GERA_DATAS) { toast('A geração automática de datas está desligada', 'info'); return; }   // [v10.3]
       if (!grdPronto()) return;
       if (!S.medOk) { toast('O cadastro de médicos ainda está carregando', 'info'); return; }
       grdSincronizar({ modo: 'tudo' });
