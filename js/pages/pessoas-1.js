@@ -418,7 +418,83 @@
     window.pesTab = function (t) {
       document.getElementById('panRel').classList.toggle('active', t === 'rel'); document.getElementById('panCad').classList.toggle('active', t === 'cad');
       document.getElementById('tabRel').classList.toggle('active', t === 'rel'); document.getElementById('tabCad').classList.toggle('active', t === 'cad');
+      document.getElementById('panUni').classList.toggle('active', t === 'uni'); document.getElementById('tabUni').classList.toggle('active', t === 'uni');   // [v10.5]
       if (t === 'cad') window.pesCarregarCentral();
+    };
+
+    /* ───────── [v10.5] unificação dos cadastros (só admin; nada é apagado) ───────── */
+    let UNI_BACKUP = false, UNI_PREVIA = null;
+    async function uniLer() {
+      const obrig = ['admin/profissionais', 'fechamento/profissionais_extras', 'fechamento/profissionais_apagados', 'crono/medicos', 'pessoas', 'pessoas_financeiro'];
+      const v = await Promise.all(obrig.map(lerRef));   // qualquer falha interrompe: não se unifica com dados pela metade
+      const r = await fetch('fechamento.html', { cache: 'no-store' }); if (!r.ok) throw new Error('lista fixa: HTTP ' + r.status);
+      const t = await r.text(), i = t.indexOf('const baseProfissionais'); if (i < 0) throw new Error('lista fixa não encontrada');
+      const fixa = [], re = /\{\s*nome:\s*'((?:[^'\\]|\\.)*)'\s*,\s*documento:\s*'([^']*)'([^}]*)\}/g; let m;
+      const bloco = t.slice(i, t.indexOf('];', i));
+      while ((m = re.exec(bloco))) { const rg = /regime:\s*'([^']*)'/.exec(m[3]); fixa.push({ nome: m[1].replace(/\\'/g, "'"), documento: m[2], regime: rg ? rg[1] : '' }); }
+      if (!fixa.length) throw new Error('lista fixa vazia');
+      return { admin: v[0] || {}, extras: v[1] || [], apagados: v[2] || [], crono: v[3] || {}, pessoas: v[4] || {}, financeiro: v[5] || {}, fixa };
+    }
+    /* a mesma lista que o Fechamento mostra hoje */
+    function uniListaFechamento(d) {
+      const dig = window.medCentral.dig;
+      const extras = lista(d.extras).filter(e => e && e.nome), apag = new Set(lista(d.apagados).map(dig));
+      const cob = new Set(extras.map(e => e.overrideCpf).filter(Boolean).map(dig).concat(extras.map(e => dig(e.documento)).filter(Boolean)));
+      const admin = Object.values(d.admin).filter(p => p && p.nome && p.documento);
+      const base = window.medCentral.baseLegada(d.fixa, admin).filter(b => !apag.has(dig(b.documento)) && !cob.has(dig(b.documento)))
+        .map(b => Object.assign({}, b, { regime: b.regime || 'pj-presumido' }));
+      return base.concat(extras);
+    }
+    function uniPlano(d) {
+      const quem = eu(), apag = lista(d.apagados);
+      return window.medCentral.planoUnificacao({ pessoas: d.pessoas, financeiro: d.financeiro, crono: d.crono, apagados: apag, lista: uniListaFechamento(d) },
+        { uid: quem.uid, quem: quem.quem, agora: quem.agora }, () => push(ref(db, 'pessoas')).key);
+    }
+    const uniResumo = p => JSON.stringify([p.mesclas.map(x => x.nome), p.criar.map(x => x.nome), p.completar.map(x => x.nome)]);
+    const uniMsg = t => { document.getElementById('uniMsg').innerHTML = t ? '<div class="note">' + esc(t) + '</div>' : ''; };
+    const uniBotao = () => { document.getElementById('btnUniAplicar').disabled = !(UNI_BACKUP && UNI_PREVIA && Object.keys(UNI_PREVIA.up).length); };
+    window.pesBackup = async function () {
+      uniMsg('');
+      try {
+        const d = await uniLer(), agora = new Date();
+        try {
+          const F = await import('https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js');
+          const s = await F.getDocs(F.collection(F.getFirestore(app), 'profissionais'));
+          d.firestoreProfissionais = s.docs.map(x => Object.assign({ id: x.id }, x.data()));
+        } catch (e) { d.firestoreProfissionais = 'não lido: ' + (e.code || e.message); }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(Object.assign({ geradoEm: agora.toISOString() }, d), null, 2)], { type: 'application/json' }));
+        a.download = 'backup-cadastros-' + agora.toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.json'; document.body.appendChild(a); a.click(); a.remove();
+        UNI_BACKUP = true; uniBotao(); toast('Backup baixado. Confira se o arquivo está na pasta de downloads.', 'success');
+      } catch (e) { uniMsg('Não foi possível gerar o backup: ' + (e.code || e.message)); }
+    };
+    function uniBloco(titulo, itens, linha) {
+      return '<h4 style="margin:16px 0 6px;">' + esc(titulo) + ' (' + itens.length + ')</h4>' +
+        (itens.length ? '<ul style="margin:0 0 0 18px;line-height:1.7;">' + itens.map(x => '<li>' + linha(x) + '</li>').join('') + '</ul>' : '<div class="help">Nada.</div>');
+    }
+    window.pesUnificarPrevia = async function () {
+      uniMsg(''); const box = document.getElementById('uniPrev'); box.innerHTML = '<p class="help">Lendo dados…</p>'; UNI_PREVIA = null; uniBotao();
+      try {
+        const p = uniPlano(await uniLer()); UNI_PREVIA = p;
+        box.innerHTML = '<div class="prev"><b>Prévia (nada foi gravado)</b>' +
+          uniBloco('Fichas repetidas que serão unidas', p.mesclas, x => '<b>' + esc(x.nome) + '</b>' + (x.agendas ? ' — a agenda passa para a ficha com os dados' : '')) +
+          uniBloco('Fichas novas, vindas da lista do Fechamento', p.criar, x => esc(x.nome)) +
+          uniBloco('Fichas que recebem CPF e dados de pagamento', p.completar, x => esc(x.nome)) +
+          uniBloco('Para conferir depois', p.conferir, x => '<b>' + esc(x.nome) + '</b>: ' + esc(x.motivo)) +
+          uniBloco('Ficam como estão', p.pendentes, x => '<b>' + esc(x.nome) + '</b>: ' + esc(x.motivo)) +
+          '</div>' + (Object.keys(p.up).length ? (UNI_BACKUP ? '' : '<p class="help">Para liberar o botão Aplicar, baixe o backup.</p>') : '<p class="help">Não há nada para aplicar.</p>');
+        uniBotao();
+      } catch (e) { box.innerHTML = ''; uniMsg('Não foi possível montar a prévia: ' + (e.code || e.message)); }
+    };
+    window.pesUnificarAplicar = async function () {
+      if (!UNI_BACKUP || !UNI_PREVIA) return;
+      const btn = document.getElementById('btnUniAplicar'); btn.disabled = true; uniMsg('');
+      try {
+        const p = uniPlano(await uniLer());   // relê antes de gravar
+        if (uniResumo(p) !== uniResumo(UNI_PREVIA)) { UNI_PREVIA = null; uniMsg('Os dados mudaram desde a prévia. Veja a prévia de novo.'); return; }
+        if (!confirm('Unir ' + p.mesclas.length + ' ficha(s), criar ' + p.criar.length + ' e completar ' + p.completar.length + '?\nNada é apagado.')) { btn.disabled = false; return; }
+        await update(ref(db), p.up);   // uma gravação só: ou entra tudo, ou nada
+        UNI_PREVIA = null; document.getElementById('uniPrev').innerHTML = ''; toast('Cadastros unificados.', 'success'); window.pesUnificarPrevia();
+      } catch (e) { btn.disabled = false; uniMsg('Nada foi gravado: ' + (e.code || e.message)); }
     };
 
     /* ───────── gate de acesso (mesmo padrão do admin.html / cadastros.html: só admin) ───────── */
