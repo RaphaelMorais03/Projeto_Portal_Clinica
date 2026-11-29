@@ -33,6 +33,25 @@
       const c = _ccBase(); if (!c) return null;
       const nome = (String(obj.nome || '') + (obj.sobrenome ? ' ' + obj.sobrenome : '')).trim();
       if (!_ccNomeOk(nome)) return null;
+      // [v10.5] antes de criar, procura a ficha que já existe (era a origem das fichas repetidas)
+      const P = window._pessoasCentral;
+      if (P && window.medCentral) {
+        const achado = window.medCentral.buscarPorNome(P, nome);
+        let usar = achado.iguais.length === 1 ? achado.iguais[0] : '';
+        if (!achado.iguais.length) usar = achado.parecidos.find(k => confirm('Já existe no cadastro de médicos: "' + (P[k].nomeCompleto || P[k].nomeExibicao) + '".\n\nÉ a mesma pessoa que "' + nome + '"?\n\nOK = é a mesma (usa a ficha existente)\nCancelar = é outra pessoa')) || '';
+        if (usar) {
+          obj.pessoaId = usar;
+          const up = {}, atual = P[usar]; up['crono/medicos/' + nid] = obj;
+          if (!(atual.legado && atual.legado.cronoMedicoId)) up['pessoas/' + usar + '/legado/cronoMedicoId'] = String(nid).slice(0, 80);
+          const esp = _ccEsp(obj.especialidade); if (esp && !atual.especialidade) up['pessoas/' + usar + '/especialidade'] = esp;
+          up['pessoas/' + usar + '/atualizadoEm'] = c.agora; up['pessoas/' + usar + '/atualizadoPor'] = c.quem; up['pessoas/' + usar + '/atualizadoPorUid'] = c.u.uid;
+          return update(ref(_db), up).then(() => true).catch(e => { delete obj.pessoaId; toast('Não foi possível salvar: ' + ((e && (e.code || e.message)) || 'erro'), 'error'); return false; });
+        }
+        if (achado.iguais.length > 1) {   // já há fichas repetidas: não cria mais uma
+          toast('Há mais de uma ficha com este nome. Una em Pessoas; o médico foi salvo só no cronograma.', 'info');
+          return update(ref(_db), { ['crono/medicos/' + nid]: obj }).then(() => true).catch(e => { toast('Não foi possível salvar: ' + ((e && (e.code || e.message)) || 'erro'), 'error'); return false; });
+        }
+      }
       const pid = push(ref(_db, 'pessoas')).key;
       obj.pessoaId = pid;
       const p = { nomeCompleto: nome, nomeExibicao: nome, categoria: 'medico', ativo: obj.ativo !== false, legado: { cronoMedicoId: String(nid).slice(0, 80) },

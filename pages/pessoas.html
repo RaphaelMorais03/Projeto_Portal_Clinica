@@ -37,6 +37,7 @@
     <div class="tabs">
       <button class="tab-btn active" id="tabRel" onclick="pesTab('rel')"><i class="fas fa-diagram-project"></i> Relatório de associação</button>
       <button class="tab-btn" id="tabCad" onclick="pesTab('cad')"><i class="fas fa-address-book"></i> Cadastro central</button>
+      <button class="tab-btn" id="tabUni" onclick="pesTab('uni')"><i class="fas fa-code-merge"></i> Unificar cadastros</button>
     </div>
 
     <!-- ═════════ RELATÓRIO (somente leitura) ═════════ -->
@@ -76,6 +77,22 @@
       <div class="card" id="cardCronoSemPar" style="display:none;"><h3><i class="fas fa-calendar-xmark"></i> Médicos do cronograma sem par nas outras fontes</h3><div id="semPar" class="help"></div></div>
     </div>
 
+    <!-- ═════════ [v10.5] UNIFICAR CADASTROS ═════════ -->
+    <div class="panel" id="panUni">
+      <div class="card">
+        <h3><i class="fas fa-code-merge"></i> Um cadastro por médico</h3>
+        <p class="help">Une as fichas repetidas e leva para o cadastro central quem hoje só está na lista do Fechamento. <b>Nada é apagado</b>: a ficha repetida fica inativa e as listas antigas e o histórico continuam como estão.</p>
+        <p class="help">1. Baixe o backup (o arquivo tem CPF e PIX: guarde em local seguro e não envie a ninguém). 2. Veja a prévia. 3. Aplique.</p>
+        <div class="bar">
+          <button class="btn-s" id="btnUniBackup" onclick="pesBackup()"><i class="fas fa-download"></i> 1. Baixar backup</button>
+          <button class="btn-s" id="btnUniPrevia" onclick="pesUnificarPrevia()"><i class="fas fa-eye"></i> 2. Ver prévia</button>
+          <button class="btn-p" id="btnUniAplicar" onclick="pesUnificarAplicar()" disabled><i class="fas fa-check"></i> 3. Aplicar</button>
+        </div>
+        <div id="uniMsg"></div>
+        <div id="uniPrev"></div>
+      </div>
+    </div>
+
     <!-- ═════════ CADASTRO CENTRAL (consulta) ═════════ -->
     <div class="panel" id="panCad">
       <div class="card">
@@ -90,6 +107,7 @@
   <div class="modal-bg" id="modalPes"><div class="modal" id="modalPesBox"></div></div>
   <div class="toast-box" id="toastBox"></div>
 
-  <script type="module" src="../js/pages/pessoas-1.js"></script>
+  <script src="../js/medicos-central.js?v=10.5"></script><!-- [v10.5] -->
+  <script type="module" src="../js/pages/pessoas-1.js?v=10.5"></script>
 </body>
 </html>

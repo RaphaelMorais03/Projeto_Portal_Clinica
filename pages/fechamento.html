@@ -1,4 +1,5 @@
 ﻿<!DOCTYPE html>
+<!-- VERSION: v10.5 | fechamento.html | 29/11/2026 | Um cadastro de médicos: a lista passa a incluir o cadastro central (pessoas/pessoas_financeiro) sem esconder ninguém; cadastro e edição gravam também na central; repasse novo leva pessoaId. A lista fixa e o Admin agora se somam (antes, um CPF no Admin substituía a lista fixa). -->
 <!-- VERSION: hotfix 24/11/2026 | fechamento.html volta ao estado anterior a Etapa 5a (v5a.1): lista de profissionais so pela base legada (admin/profissionais + fechamento/profissionais_extras + baseProfissionais) e cadastro novo so em fechamento/profissionais_extras. Reverte PR #58 nesta pagina para desbloquear o fechamento do profissional. -->
 <!-- VERSION: v2.0 | fechamento.html | 24/11/2026 | Visual unificado com o Caixa: usa ../css/portal-theme.css, fundo claro no lugar do gradiente, banner/passos/painel sólidos, abas em pílula. Só CSS de tela; recibo impresso, @media print, IDs e funções intactos. -->
 <html lang="pt-BR" data-pagina="fechamento">
@@ -13,6 +14,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="../js/firebase-config.js"></script>
   <script src="../js/shared-utils.js"></script>
+  <script src="../js/medicos-central.js?v=10.5"></script>
   <link rel="stylesheet" href="../css/portal-theme.css">
   <link rel="stylesheet" href="../css/pages/fechamento-1.css">
   <link rel="stylesheet" href="../css/portal-interaction.css" media="screen">
@@ -303,6 +305,7 @@
     window.fechamentoDeleted = [];
     // Lista base do Firebase (admin/profissionais); null = não carregado ainda, [] = carregado mas vazio
     window._baseProfFirebase = null;
+    window._pessoas = null; window._pessoasFin = null;   // [v10.5] null = não carregado ou sem permissão
 
     window.atualizarListaGeralFechamento = function() {
       const extras   = window.fechamentoExtras  || [];
@@ -310,14 +313,14 @@
       // [v1.4] Cadastro extra tem prioridade sobre o da base com o mesmo CPF (evita duplicar quando o profissional também foi trazido para admin/profissionais)
       const overridden = extras.filter(e=>e.overrideCpf).map(e=>e.overrideCpf)
         .concat(extras.map(e=>String(e.documento||'').replace(/\D/g,'')).filter(Boolean));
-      // Usa Firebase como fonte primária; cai no hardcoded se Firebase ainda não carregou ou estiver vazio
-      const srcBase = (window._baseProfFirebase && window._baseProfFirebase.length)
-        ? window._baseProfFirebase
-        : baseProfissionais;
+      // [v10.5] lista fixa + admin/profissionais somadas (o Admin vale por cima do mesmo CPF)
+      const srcBase = medCentral.baseLegada(baseProfissionais, window._baseProfFirebase);
       const base = srcBase
         .filter(b=>!apagados.includes(b.documento.replace(/\D/g,''))&&!overridden.includes(b.documento.replace(/\D/g,'')))
         .map(b=>({...b, id: b.id || b.documento.replace(/\D/g,''), categoria: b.categoria||'repasse', regime: b.regime||'pj-presumido'}));
-      profissionais = [...base,...extras].sort((a,b)=>a.nome.localeCompare(b.nome));
+      // [v10.5] cadastro central: acrescenta ID, nome e quem só existe nele; sem leitura, segue só com a lista de sempre
+      profissionais = medCentral.juntar([...base,...extras], window._pessoas, window._pessoasFin, apagados)
+        .sort((a,b)=>a.nome.localeCompare(b.nome));
       atualizarListas();
     };
 
@@ -480,16 +483,19 @@
         const extras=[...(window.fechamentoExtras||[])];
         const idx=extras.findIndex(x=>x.id===id);
         const novo={id:docLimpo,nome,documento:doc,regime,categoria:'repasse',chavePix:pix};
-        if(idx!==-1)extras[idx]=novo;
+        if(idx!==-1)extras[idx]=extras[idx].overrideCpf?{...novo,overrideCpf:extras[idx].overrideCpf}:novo; // [v10.5] não perde o vínculo com o CPF original
         else extras.push({...novo,overrideCpf:id});
+        const anterior=profissionais.find(x=>x.id===id);
         window.saveFechamentoExtras(extras);
         toast('Profissional atualizado!','success');
+        if(window.fechCentralGravar)window.fechCentralGravar({nome,doc:docLimpo,regime,pix,docAntigo:id,pessoaId:anterior&&anterior.pessoaId,edicao:true}); // [v10.5]
       } else {
         // novo
         if(profissionais.some(p=>p.documento.replace(/\D/g,'')===docLimpo)){toast('CPF já cadastrado','error');return;}
         const extras=[...(window.fechamentoExtras||[]),{id:docLimpo,nome,documento:doc,regime,categoria:'repasse',chavePix:pix}];
         window.saveFechamentoExtras(extras);
         toast('Profissional cadastrado!','success');
+        if(window.fechCentralGravar)window.fechCentralGravar({nome,doc:docLimpo,regime,pix}); // [v10.5]
       }
       fecharModalCadastro();
     };
@@ -510,11 +516,12 @@
 
     async function excluir(id){
       if(await confirmar('Excluir este cadastro?')){
-        const srcBase=(window._baseProfFirebase&&window._baseProfFirebase.length)?window._baseProfFirebase:baseProfissionais;
+        const srcBase=medCentral.baseLegada(baseProfissionais,window._baseProfFirebase); // [v10.5]
         const isBase=srcBase.find(b=>b.documento.replace(/\D/g,'')=== id);
+        const naCentral=profissionais.some(p=>p.id===id&&p.pessoaId); // [v10.5] sem marcar como excluído, a ficha central voltaria para a lista
         // [v1.4] se existir nos dois lugares (base + extra), remove dos dois
         const isExtra=(window.fechamentoExtras||[]).some(p=>p.id===id);
-        if(isBase){window.saveFechamentoDeleted([...(window.fechamentoDeleted||[]),id]);}
+        if(isBase||naCentral){window.saveFechamentoDeleted([...new Set([...(window.fechamentoDeleted||[]),id])]);}
         if(isExtra||!isBase){window.saveFechamentoExtras((window.fechamentoExtras||[]).filter(p=>p.id!==id));}
         toast('Excluído','success');
       }
@@ -629,6 +636,7 @@
         criadoPorUid: window._userUid,
         pagoHoje: pagoHoje
       };
+      if (calculo.profissional.pessoaId) registro.pessoaId = calculo.profissional.pessoaId;   // [v10.5] liga o repasse à ficha única
       // Sem internet o Firebase não responde: avisa em vez de ficar em silêncio
       const espera = setTimeout(function () {
         if (calculo.envio === atual && atual.status === 'enviando') avisoRepasse(calculo, 'pendente');
@@ -726,7 +734,7 @@
   </div></div><!-- /content -->
   <script type="module">
     import { initializeApp }                  from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-    import { getDatabase, ref, get, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+    import { getDatabase, ref, get, set, onValue, push, update } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
     import { getAuth, onAuthStateChanged }         from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
     const _app  = initializeApp(window.FIREBASE_CONFIG);
@@ -756,6 +764,17 @@
       window.saveFechamentoExtras = arr => set(ref(_db, 'fechamento/profissionais_extras'), arr);
       window.saveFechamentoDeleted = arr => set(ref(_db, 'fechamento/profissionais_apagados'), arr);
     });
+
+    // [v10.5] grava o mesmo cadastro na central; uma falha aqui nunca desfaz o que já foi salvo no Fechamento
+    window.fechCentralGravar = function (dados) {
+      const u = _auth.currentUser; if (!u) return;
+      const avisar = motivo => toast('Salvo no Fechamento. O cadastro central não foi atualizado (' + motivo + ').', 'info');
+      if (!window._pessoas || !window._pessoasFin) { avisar('cadastro central não carregado'); return; }
+      const ctx = { uid: u.uid, quem: String(sessionStorage.getItem('usuario') || u.email || '').slice(0, 120), agora: Date.now() };
+      const plano = medCentral.planoGravar(dados, window._pessoas, window._pessoasFin, ctx, () => push(ref(_db, 'pessoas')).key);
+      if (plano.aviso) { avisar(plano.aviso); return; }
+      update(ref(_db), plano.up).catch(e => avisar((e && (e.code || e.message)) || 'erro'));
+    };
 
     function carregarProfissionaisFechamento() {
       const observar = (path, fn, erro) => {
@@ -788,6 +807,11 @@
         toast('Cadastro principal indisponível. Confira a lista local antes de gerar um repasse.', 'info');
       });
 
+      // [v10.5] cadastro central: se não puder ler, a lista de sempre continua valendo
+      observar('pessoas', snap => { window._pessoas = snap.val() || {}; window.atualizarListaGeralFechamento(); },
+        () => { window._pessoas = null; window.atualizarListaGeralFechamento(); });
+      observar('pessoas_financeiro', snap => { window._pessoasFin = snap.val() || {}; window.atualizarListaGeralFechamento(); },
+        () => { window._pessoasFin = null; window.atualizarListaGeralFechamento(); });
       observar('fechamento/profissionais_extras', snap => {
         window.fechamentoExtras = snap.val() || [];
         window.atualizarListaGeralFechamento();

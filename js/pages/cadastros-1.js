@@ -121,19 +121,44 @@
     };
 
     // ───────── PROFISSIONAIS (lidos da Realtime Database — cadastro já existente em admin.html) ─────────
+    // [v10.5] médicos vêm do cadastro central (pessoas); admin/profissionais fica só para quem ainda não está nele
+    let pessoasCentral = {};
     async function carregarProfissionaisRTDB(){
-      try {
-        const snap = await get(ref(rtdb, 'admin/profissionais'));
-        const obj = snap.exists() ? snap.val() : {};
-        profissionaisRTDB = Object.entries(obj).map(([key,p]) => ({key, ...p}));
-      } catch(e){ profissionaisRTDB = []; }
+      const ler = async p => { try { const s = await get(ref(rtdb, p)); return s.exists() ? s.val() : {}; } catch(e){ return {}; } };
+      const [obj, pes] = await Promise.all([ler('admin/profissionais'), ler('pessoas')]);
+      profissionaisRTDB = Object.entries(obj).map(([key,p]) => ({key, ...p}));
+      pessoasCentral = pes;
+      const nomeP = p => p.nomeExibicao || p.nomeCompleto || '';
+      const medicos = Object.entries(pes).filter(([,p]) => p && p.ativo !== false && p.categoria === 'medico')
+        .sort((a,b) => nomeP(a[1]).localeCompare(nomeP(b[1]), 'pt'));
+      const ligados = new Set(medicos.map(([,p]) => p.legado && p.legado.adminProfKey).filter(Boolean));
+      const nomes = new Set(medicos.map(([,p]) => medCentral.norm(nomeP(p))));
       const sel = document.getElementById('exProfissional');
+      const opt = (v, nome, esp) => `<option value="${esc(v)}">${esc(nome)}${esp?' — '+esc(esp):''}</option>`;
       sel.innerHTML = '<option value="">— Nenhum —</option>' +
-        profissionaisRTDB.map(p => `<option value="rtdb:${p.key}">${esc(p.nome)}${p.especialidade?' — '+esc(p.especialidade):''}</option>`).join('') +
-        '<option value="" disabled>Cadastre novos profissionais na aba Profissionais do Admin</option>';
+        medicos.map(([k,p]) => opt('pes:'+k, nomeP(p), p.especialidade)).join('') +
+        profissionaisRTDB.filter(p => !ligados.has(p.key) && !nomes.has(medCentral.norm(p.nome))).map(p => opt('rtdb:'+p.key, p.nome, p.especialidade)).join('') +
+        '<option value="" disabled>Médico novo: cadastre no Cronograma ou em Fechamentos</option>';
+    }
+    // valor salvo no exame -> opção equivalente na lista de hoje (nunca perde o que já estava escolhido)
+    function opcaoProfissional(profissionalId){
+      if (!profissionalId) return '';
+      let valor = profissionalId;
+      if (valor.startsWith('pes:')) valor = 'pes:' + medCentral.destino(pessoasCentral, valor.slice(4));
+      if (valor.startsWith('rtdb:')) {
+        const pid = Object.keys(pessoasCentral).find(k => (pessoasCentral[k].legado || {}).adminProfKey === valor.slice(5));
+        if (pid) valor = 'pes:' + medCentral.destino(pessoasCentral, pid);
+      }
+      const sel = document.getElementById('exProfissional');
+      if (![...sel.options].some(o => o.value === valor)) sel.add(new Option((nomeProfissional(valor) || 'Profissional') + ' (atual)', valor));
+      return valor;
     }
     function nomeProfissional(profissionalId){
       if (!profissionalId) return '';
+      if (profissionalId.startsWith('pes:')){
+        const p = pessoasCentral[medCentral.destino(pessoasCentral, profissionalId.slice(4))];
+        return p ? (p.nomeExibicao || p.nomeCompleto) : '(profissional removido)';
+      }
       if (profissionalId.startsWith('rtdb:')){
         const key = profissionalId.slice(5);
         const p = profissionaisRTDB.find(x=>x.key===key);
@@ -204,7 +229,7 @@
           document.getElementById('exCategoria').value = e.categoria||'';
           document.getElementById('exPrecoCt').value = e.preco_ct ?? '';
           document.getElementById('exPrecoPt').value = e.preco_pt ?? '';
-          document.getElementById('exProfissional').value = e.profissionalId && e.profissionalId.startsWith('rtdb:') ? e.profissionalId : '';
+          document.getElementById('exProfissional').value = opcaoProfissional(e.profissionalId); // [v10.5]
           document.getElementById('exPreparo').value = e.preparo||'';
           document.getElementById('exObservacao').value = e.observacao||'';
           document.getElementById('exAtivo').checked = e.ativo!==false;
