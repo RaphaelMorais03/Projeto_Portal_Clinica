@@ -453,7 +453,8 @@ body{
   backdrop-filter:blur(20px);
   -webkit-backdrop-filter:blur(20px);
 }
-.saas-nav{transition:all .15s;}
+/* [v9.1] Sem "all": a transição de visibility impedia o foco ao abrir o menu no celular. */
+.saas-nav{transition:background-color .15s, color .15s, box-shadow .15s;}
 .saas-nav:hover{
   background:var(--accent-tint) !important;
   color:var(--accent) !important;
