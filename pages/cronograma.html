@@ -1,6 +1,6 @@
 ﻿<!DOCTYPE html>
 <!-- VERSION: v2.1 | cronograma.html | 24/11/2026 | Visual unificado: passa a usar ../css/portal-theme.css (mesmos valores da v1.5). Só CSS de tela; folha impressa, regras de impressão, IDs e funções intactos. -->
-<html lang="pt-BR">
+<html lang="pt-BR" data-pagina="cronograma">
 <!-- VERSION: v3.1 | cronograma.html | 28/11/2026 | "Nova agenda" (aberta pelo botão do Dashboard, só admin): marca vários dias que o médico passou, grava como atendimentos manuais, marca a Coleta do mês como recebida e permite cancelar datas da grade (sem apagar). Nenhum caminho novo no banco. -->
 <!-- VERSION: v3.0 | cronograma.html | 28/11/2026 | Verificar cronograma: escrever direto em uma sala, sem cadastro (agenda com origem "avulso"). Anotação divide sala com médico, sai na folha e no PDF e não entra em confirmação, abertura nem grades. -->
 <!-- VERSION: v2.7 | cronograma.html | 27/11/2026 | Confirmação com o médico (admin): tela com situação por dia, WhatsApp no cadastro do médico, texto padrão (crono/config/confirmacao/texto), nº de pacientes (campo agendados que já existia) e "Pedir no WhatsApp" na Coleta do mês. -->
@@ -27,6 +27,9 @@
   <link rel="stylesheet" href="../css/portal-theme.css">
   <link rel="stylesheet" href="../css/pages/cronograma-1.css">
   <link rel="stylesheet" href="../css/portal-interaction.css" media="screen">
+  <!-- [v10.0] Visual do Dashboard (só tela) e cor do tema -->
+  <link rel="stylesheet" href="../css/portal-visual.css" media="screen">
+  <script src="../js/portal-cor.js"></script>
 </head>
 <body>
   <div class="red-bar"></div>

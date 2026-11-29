@@ -4,7 +4,7 @@
 <!-- VERSION: v1.2 | pessoas.html | 23/11/2026 | Correção: pessoa com cadastro extra no Fechamento não é mais tratada como 'apagada' (evitava gravar ativo:false para quem continua visível). -->
 <!-- VERSION: v1.1 | pessoas.html | 23/11/2026 | Etapa 4c — cadastro em lote/individual: grava pessoas/{pid} + pessoas_financeiro/{pid} (update multi-path) e pessoaId em crono/medicos. Modo 'só simular' ligado por padrão. Não altera nem apaga nada existente. -->
 <!-- VERSION: v1.0 | pessoas.html | 19/11/2026 | Etapa 4b — relatório de associação (somente leitura) + consulta de pessoas/{pid}. -->
-<html lang="pt-BR">
+<html lang="pt-BR" data-pagina="pessoas">
 <head>
   <link rel="icon" href="../assets/favicon.png" type="image/png">
   <meta charset="UTF-8">
@@ -17,6 +17,9 @@
   <link rel="stylesheet" href="../css/portal-theme.css">
   <link rel="stylesheet" href="../css/pages/pessoas-1.css">
   <link rel="stylesheet" href="../css/portal-interaction.css" media="screen">
+  <!-- [v10.0] Visual do Dashboard (só tela) e cor do tema -->
+  <link rel="stylesheet" href="../css/portal-visual.css" media="screen">
+  <script src="../js/portal-cor.js"></script>
 </head>
 <body>
   <div class="red-bar"></div>
