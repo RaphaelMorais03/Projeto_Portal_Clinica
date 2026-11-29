@@ -61,6 +61,8 @@
             <label class="perm-check"><input type="checkbox" id="pFin"> <span class="perm-check-label">Financeiro</span></label>
             <label class="perm-check"><input type="checkbox" id="pFech"> <span class="perm-check-label">Fechamento</span></label>
             <label class="perm-check"><input type="checkbox" id="pContratos"> <span class="perm-check-label">Contratos</span></label>
+            <!-- [v9.2] permissão NPS passa a ser editável pela tela -->
+            <label class="perm-check"><input type="checkbox" id="pNps"> <span class="perm-check-label">NPS</span></label>
             <label class="perm-check"><input type="checkbox" id="pAdmin"> <span class="perm-check-label" style="color:var(--amber);">⚡ Admin</span></label>
           </div>
         </div>
@@ -1200,7 +1202,7 @@
     document.getElementById('modalUserTitle').textContent = uid ? 'Editar Usuário' : 'Novo Usuário';
     document.getElementById('btnSalvarUser').innerHTML = uid ? '<i class="fas fa-floppy-disk"></i> Atualizar' : '<i class="fas fa-floppy-disk"></i> Criar Usuário';
     ['uNome','uEmail','uSenha'].forEach(id => document.getElementById(id).value = '');
-    ['pOrc','pExames','pCrono','pCaixa','pFin','pFech','pContratos','pAdmin'].forEach(id => document.getElementById(id).checked = false);
+    ['pOrc','pExames','pCrono','pCaixa','pFin','pFech','pContratos','pNps','pAdmin'].forEach(id => document.getElementById(id).checked = false);
     document.getElementById('uDepto').value = '';
     if (uid && usuarios[uid]) {
       const u = usuarios[uid];
@@ -1215,6 +1217,7 @@
       document.getElementById('pFin').checked    = !!p.financeiro;
       document.getElementById('pFech').checked      = !!p.fechamento;
       document.getElementById('pContratos').checked = !!p.contratos;
+      document.getElementById('pNps').checked       = !!p.nps; // [v9.2]
       document.getElementById('pAdmin').checked     = !!p.admin;
     }
     document.getElementById('modalUser').classList.add('open');
@@ -1237,6 +1240,7 @@
       financeiro: document.getElementById('pFin').checked,
       fechamento: document.getElementById('pFech').checked,
       contratos:  document.getElementById('pContratos').checked,
+      nps:        document.getElementById('pNps').checked, // [v9.2]
       admin:      document.getElementById('pAdmin').checked,
     };
     const btn = document.getElementById('btnSalvarUser');
@@ -1285,6 +1289,7 @@
       if (p.cronograma) tags.push('<span class="perm-tag">Cronograma</span>');
       if (p.orcamento)  tags.push('<span class="perm-tag">Orçamentos</span>');
       if (p.contratos)  tags.push('<span class="perm-tag">Contratos</span>');
+      if (p.nps)        tags.push('<span class="perm-tag">NPS</span>'); // [v9.2]
       if (u.departamento) tags.push('<span class="perm-tag" style="background:#f0fdfa;color:#0d9488;">' + esc(u.departamento) + '</span>');
       return '<div class="user-row">' +
         '<div class="user-avatar">' + esc(inicial) + '</div>' +

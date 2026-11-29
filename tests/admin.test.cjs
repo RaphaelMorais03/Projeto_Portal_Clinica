@@ -17,7 +17,7 @@ test('editar usuário preserva metadados e permissões fora do formulário', asy
     email: 'anterior@example.invalid',
     departamento: 'Recepção',
     criadoEm: '2025-01-01T00:00:00.000Z',
-    perms: { nps: true, caixa: false },
+    perms: { nps: true, caixa: false, permSemCampo: true },
   };
   const fields = {
     uNome: { value: ' Nome Simulado Atual ' },
@@ -26,6 +26,7 @@ test('editar usuário preserva metadados e permissões fora do formulário', asy
     uDepto: { value: 'Operação' },
     btnSalvarUser: {},
     pCaixa: { checked: true },
+    pNps: { checked: true }, // [v9.2] o modal carrega o valor salvo
   };
   let updates = 0;
   const fakeDatabase = {
@@ -58,6 +59,7 @@ test('editar usuário preserva metadados e permissões fora do formulário', asy
   assert.equal(updates, 1);
   assert.equal(record.criadoEm, '2025-01-01T00:00:00.000Z');
   assert.equal(record.perms.nps, true);
+  assert.equal(record.perms.permSemCampo, true);
   assert.equal(record.perms.caixa, true);
   assert.equal(record.nomeCompleto, 'Nome Simulado Atual');
   assert.equal(record.email, 'teste@example.invalid');

@@ -1095,7 +1095,7 @@
     ['cliNovoIcone','cliNovoLabel','cliNovoSub'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
     renderCli(); toast('Item adicionado!', 'success');
   };
-  window.removerItemCli = function(id) { const idx = window.CLI.findIndex(c => c.id === id); if (idx >= 0) window.CLI.splice(idx, 1); delete window.cliStatus[id]; if (window.fbSet) window.fbSet('operacao/checklist_status/' + window.TK_FB, window.cliStatus); salvarCLICustom(); renderCli(); };
+  window.removerItemCli = function(id) { if (!confirm('Remover este item do checklist?')) return; /* [v9.2] */ const idx = window.CLI.findIndex(c => c.id === id); if (idx >= 0) window.CLI.splice(idx, 1); delete window.cliStatus[id]; if (window.fbSet) window.fbSet('operacao/checklist_status/' + window.TK_FB, window.cliStatus); salvarCLICustom(); renderCli(); };
   function salvarCLICustom() { const custom = window.CLI.filter(c => c.id.startsWith('custom_')); if (window.fbSet) window.fbSet('operacao/checklist_items', custom); }
 
   // ── NOTAS ──
@@ -1116,7 +1116,7 @@
     document.getElementById('notaInput').value = ''; renderNotas(); updStats();
   };
   window.toggleNota = function(id) { const n = window.notas.find(x => x.id === id); if (n) n.done = !n.done; if (window.fbSet) window.fbSet('operacao/notas/' + window.TK_FB, window.notas); renderNotas(); updStats(); };
-  window.delNota = function(id) { window.notas = window.notas.filter(x => x.id !== id); if (window.fbSet) window.fbSet('operacao/notas/' + window.TK_FB, window.notas); renderNotas(); updStats(); };
+  window.delNota = function(id) { if (!confirm('Apagar esta nota?')) return; /* [v9.2] */ window.notas = window.notas.filter(x => x.id !== id); if (window.fbSet) window.fbSet('operacao/notas/' + window.TK_FB, window.notas); renderNotas(); updStats(); };
   window.renderNotas = function() {
     const el = document.getElementById('notesList');
     if (!window.notas.length) { el.innerHTML = '<div style="text-align:center;padding:16px;color:var(--gray-400);font-size:13px;">Sem notas hoje.</div>'; return; }
