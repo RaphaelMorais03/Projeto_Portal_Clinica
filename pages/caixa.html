@@ -10,7 +10,7 @@
 <!-- v1.2: Cartão de cada paciente recolhe (mostra só o nome) ao salvar, clique de novo pra reabrir e editar. Remove o painel "Controle de Caixa" (Fundo/Entradas/Saídas/Sobra) e "Registro de Troco/Vale" da tela; Relatório de Caixa passa a ficar centralizado, sozinho, logo abaixo de Preencher NF do Dia. -->
 <!-- v1.1: Nova seção "Preencher NF do Dia" acima do Relatório de Caixa: colaborador cadastra pacientes que vão precisar de NF (campos liberados em cadeia, CEP via ViaCEP), salva a qualquer momento como rascunho (operacao/{uid}/nf_dia/{data}), e ao Gerar Relatório o sistema compara nome+valor com o copia-e-cola do AMEI, avisa se achar algo fora do comum (confirmar/voltar) e troca a coluna "N° NF" por "Dados NF" (✓/✗). Salva o lote do dia em nf_dia_relatorios/{data}/{uid} para o Dashboard puxar por data em "Gerar Planilha". -->
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-pagina="caixa">
 <head>
   <link rel="icon" href="../assets/favicon.png" type="image/png">
   <meta charset="UTF-8">
@@ -22,6 +22,9 @@
   <script src="../js/shared-utils.js"></script>
   <link rel="stylesheet" href="../css/pages/caixa-1.css">
   <link rel="stylesheet" href="../css/portal-interaction.css" media="screen">
+  <!-- [v10.0] Visual do Dashboard (só tela) e cor do tema -->
+  <link rel="stylesheet" href="../css/portal-visual.css" media="screen">
+  <script src="../js/portal-cor.js"></script>
 </head>
 <body>
   <div class="red-bar"></div>

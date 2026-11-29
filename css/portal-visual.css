@@ -1,0 +1,139 @@
+/* ===========================================================================
+   portal-visual.css — [v10.0] Visual do Dashboard nos módulos (só em tela).
+   Incluir depois das outras folhas, junto com ../js/portal-cor.js.
+   A cor segue o tema escolhido no Dashboard neste navegador (data-cor no <html>).
+   Tudo fica em @media screen: impressão não muda. Cores de estado (verde,
+   amarelo, vermelho) não mudam. Não usar em orcamentos.html.
+   =========================================================================== */
+@media screen {
+  :root {
+    --pv-a:#1d4ed8; --pv-h:#1e40af;
+    --pv-grad:linear-gradient(135deg,#1d4ed8,#3b82f6);
+    --pv-tint:rgba(29,78,216,.10);
+    --pv-bg:linear-gradient(135deg,#eff6ff 0%,#f0f9ff 45%,#f0fdfa 100%);
+  }
+  /* Nas cores claras o degradê é mais escuro que no seletor, para o texto branco continuar legível. */
+  :root[data-cor="rosa"] {
+    --pv-a:#7c3aed; --pv-h:#6d28d9; --pv-grad:linear-gradient(135deg,#7c3aed,#db2777);
+    --pv-tint:rgba(139,92,246,.12); --pv-bg:linear-gradient(135deg,#eef2ff 0%,#fdf4ff 50%,#f0fdfa 100%);
+  }
+  :root[data-cor="verde"] {
+    --pv-a:#0f766e; --pv-h:#115e59; --pv-grad:linear-gradient(135deg,#0f766e,#0d8478);
+    --pv-tint:rgba(13,148,136,.12); --pv-bg:linear-gradient(135deg,#f0fdfa 0%,#ecfdf5 50%,#f0fdf4 100%);
+  }
+  :root[data-cor="laranja"] {
+    --pv-a:#c2410c; --pv-h:#9a3412; --pv-grad:linear-gradient(135deg,#c2410c,#cf4a0c);
+    --pv-tint:rgba(234,88,12,.12); --pv-bg:linear-gradient(135deg,#fff7ed 0%,#fef3c7 50%,#fef9c3 100%);
+  }
+  :root[data-cor="roxo"] {
+    --pv-a:#6d28d9; --pv-h:#5b21b6; --pv-grad:linear-gradient(135deg,#5b21b6,#7c3aed);
+    --pv-tint:rgba(109,40,217,.10); --pv-bg:linear-gradient(135deg,#f5f3ff 0%,#ede9fe 50%,#fdf4ff 100%);
+  }
+
+  /* A cor de marca das páginas (azul-marinho) passa a ser a cor do tema. */
+  html:root {
+    --navy:var(--pv-h); --navy-mid:var(--pv-a);
+    --primary:var(--pv-h); --primary-dark:var(--pv-a);
+  }
+  html:root[data-pagina="nps"] { --accent:var(--pv-h); --accent-dim:var(--pv-a); }
+
+  /* ── Fundo e cabeçalho ───────────────────────────────────────────────── */
+  html[data-pagina] body { background:var(--pv-bg) fixed; }
+  html[data-pagina] .s-header {
+    background:rgba(255,255,255,.9); border-bottom-color:rgba(255,255,255,.65);
+    box-shadow:0 1px 2px rgba(0,0,0,.05);
+  }
+
+  /* ── Abas ────────────────────────────────────────────────────────────── */
+  html[data-pagina] :is(.tabs:has(.tab-btn), .tabs-bar, .nav-tabs, .tab-bar, .cron-seg) {
+    background:rgba(255,255,255,.92); border:1px solid #e2e8f0; border-radius:14px;
+    box-shadow:0 4px 16px rgba(30,58,138,.06);
+  }
+  html[data-pagina] :is(.tab-btn, .nav-tab):not(.active):hover,
+  html[data-pagina] .cron-seg button:not(.on):hover { background:var(--pv-tint); color:var(--pv-h); }
+  html[data-pagina] :is(.tab-btn, .nav-tab).active,
+  html[data-pagina] .cron-seg button.on,
+  html[data-pagina="emissao-notas"] .tab.active {
+    background:var(--pv-grad); color:#fff; border-color:transparent;
+    box-shadow:0 6px 16px var(--pv-tint);
+  }
+  html[data-pagina] :is(.tab-btn, .nav-tab).active i { color:#fff; }
+
+  /* ── Cartões ─────────────────────────────────────────────────────────── */
+  html[data-pagina] :is(.panel, .user-banner, .preview-card) {
+    border-color:rgba(255,255,255,.7); border-radius:20px;
+    box-shadow:0 4px 16px rgba(30,58,138,.08);
+  }
+  html[data-pagina] .card:not(.alert):not(.good) { box-shadow:0 4px 16px rgba(30,58,138,.08); }
+  html[data-pagina] :is(.kpi-card, .hist-card, .atend-card, .step) { box-shadow:0 4px 16px rgba(30,58,138,.07); }
+  html[data-pagina] .stat-card {
+    border-color:rgba(255,255,255,.7); border-top:3px solid var(--pv-a); border-radius:16px;
+    box-shadow:0 4px 16px rgba(30,58,138,.08);
+  }
+  html[data-pagina="financeiro"] .stat-card:nth-child(2) { border-top-color:#15803d; }
+  html[data-pagina="financeiro"] .stat-card:nth-child(3) { border-top-color:#b45309; }
+  html[data-pagina="exames"] .stat-card:nth-child(2) { border-top-color:#b45309; }
+  html[data-pagina="exames"] .stat-card:nth-child(3) { border-top-color:#C62828; }
+  html[data-pagina="exames"] .stat-card:nth-child(4) { border-top-color:#15803d; }
+  html[data-pagina="cronograma"] .stat-card:nth-child(1) { border-top-color:#15803d; }
+  html[data-pagina="cronograma"] .stat-card:nth-child(3) { border-top-color:#b45309; }
+  html[data-pagina] .step.active { border-color:var(--pv-a); box-shadow:0 0 0 3px var(--pv-tint); }
+
+  /* ── Ícones de título e avatares ─────────────────────────────────────── */
+  html[data-pagina] :is(.panel-title, .card-hdr) i:not([style]),
+  html[data-pagina="fechamento"] .user-banner-icon {
+    background:var(--pv-tint); color:var(--pv-a);
+  }
+  html[data-pagina] :is(.colab-avatar, .cx-avatar, .user-avatar, .row-avatar, .prof-card-avatar, .step.active .step-number) {
+    background:var(--pv-grad); color:#fff; border-color:transparent;
+  }
+
+  /* ── Botões principais (os vermelhos, como "Verificar caixa", ficam) ── */
+  html[data-pagina] :is(.btn-p, .btn-primary, .btn-upload),
+  html[data-pagina="emissao-notas"] .btn-go {
+    background:var(--pv-grad); color:#fff; border-color:transparent;
+    box-shadow:0 4px 12px var(--pv-tint);
+  }
+  html[data-pagina] :is(.btn-p, .btn-primary, .btn-upload):hover:not(:disabled),
+  html[data-pagina="emissao-notas"] .btn-go:hover:not(:disabled) { background:var(--pv-grad); filter:brightness(1.07); }
+  html[data-pagina="emissao-notas"] .card.high { border-color:var(--pv-a); box-shadow:0 4px 24px var(--pv-tint); }
+  html[data-pagina="emissao-notas"] .hero .ic { background:var(--pv-tint); color:var(--pv-a); }
+  html[data-pagina="emissao-notas"] .tab:not(.active):hover { border-color:var(--pv-a); }
+
+  /* ── Campos ──────────────────────────────────────────────────────────── */
+  html[data-pagina] :is(.f-input, .f-select, textarea):focus { border-color:var(--pv-a); box-shadow:0 0 0 3px var(--pv-tint); }
+  html[data-pagina] .info-box { background:var(--pv-tint); border-color:transparent; color:var(--pv-h); }
+
+  /* ── Relatório do líder: faixa do topo ───────────────────────────────── */
+  html[data-pagina="lider"] header { background:var(--pv-grad); }
+
+  /* ── Celular: nada estoura a largura da tela ─────────────────────────── */
+  /* A grade "1fr" cresce até o maior conteúdo sem quebra; minmax(0,1fr) limita à tela. */
+  @media (max-width:900px) {
+    html[data-pagina="contratos"] .two-col { grid-template-columns:minmax(0,1fr); }
+    html[data-pagina="contratos"] .preview-col { min-width:0; }
+    html[data-pagina="contratos"] .prev-body { overflow-wrap:anywhere; }
+  }
+  @media (max-width:768px) {
+    html[data-pagina="cronograma"] .week-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    html[data-pagina="cronograma"] .week-col { min-width:0; overflow-wrap:anywhere; }
+  }
+  @media (max-width:640px) {
+    /* Cabeçalho: nome longo em uma linha com reticências; botões descem se faltar espaço. */
+    html[data-pagina] .s-header { height:auto; min-height:60px; flex-wrap:wrap; gap:6px; padding:8px 14px; }
+    html[data-pagina] .s-header .s-logo { flex:1 1 180px; min-width:0; gap:8px; }
+    html[data-pagina] .s-header .s-logo > div { min-width:0; }
+    html[data-pagina] .s-header .s-logo-icon { flex-shrink:0; }
+    html[data-pagina] .s-header :is(.s-logo-name, .s-logo-sub) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    html[data-pagina] .s-header .s-logo-name { font-size:13px; }
+    html[data-pagina] .s-header .header-right { flex-wrap:wrap; justify-content:flex-end; margin-left:auto; gap:6px; }
+    html[data-pagina] .s-header .date-badge { white-space:nowrap; }
+    html.portal-embed[data-pagina] .s-header { min-height:0; }
+    html[data-pagina="caixa"] div:has(> #odAutoStatus) { flex-wrap:wrap; }
+    html[data-pagina="caixa"] #odAutoStatus { min-width:0 !important; }
+    /* Caixa Odonto: os 5 totais em 2 colunas (o grid está no atributo style da página). */
+    html[data-pagina="caixa"] div:has(> .panel > #odTotPix) { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+    html[data-pagina="caixa"] div:has(> .panel > #odTotPix) > .panel { margin-bottom:0; }
+    html[data-pagina="caixa"] div:has(> .panel > #odTotGeral) > .panel:last-child { grid-column:1/-1; }
+  }
+}

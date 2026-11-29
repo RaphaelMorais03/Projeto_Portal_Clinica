@@ -3,7 +3,7 @@
 <!-- VERSION: v1.1 | emissao-notas.html | 03/11/2026 | [v1.1] CPF repetido com nomes diferentes (tomador terceiro, ex.: nota no CPF da mãe de paciente menor) não trava mais o paciente (chave NFE_BLOQUEIA_CPF_DUPLICADO=false). Paciente sem endereço utilizável (Logradouro/Bairro em branco após consulta de CEP) entra com o endereço padrão da clínica: CEP 02939-000, nº 367, Av. Doutor Felipe Pinel (chave NFE_USA_END_PADRAO); não troca o endereço se a consulta de CEP do paciente falhou; avisado na caixa de avisos. -->
 <!-- VERSION: v1.0 | emissao-notas.html | 16/10/2026 | feat: nova página "Emissão de notas" (somente admin) — fluxo direto Emitir lote + Retorno Sinaxys, a partir do mockup NF em Lote v6.0 · Direto. Regras de validação/CEP/Sinaxys copiadas do dashboard v6.0 (commit a4afba5). -->
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-pagina="emissao-notas">
 <head>
 <link rel="icon" href="../assets/favicon.png" type="image/png">
 <meta charset="UTF-8">
@@ -16,6 +16,9 @@
 <script src="../js/shared-utils.js"></script>
 <link rel="stylesheet" href="../css/pages/emissao-notas-1.css">
   <link rel="stylesheet" href="../css/portal-interaction.css" media="screen">
+  <!-- [v10.0] Visual do Dashboard (só tela) e cor do tema -->
+  <link rel="stylesheet" href="../css/portal-visual.css" media="screen">
+  <script src="../js/portal-cor.js"></script>
 </head>
 <body>
 <div id="toastBox"></div>
