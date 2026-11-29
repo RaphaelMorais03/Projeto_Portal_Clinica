@@ -1,5 +1,6 @@
 ﻿<!DOCTYPE html>
 <!-- VERSION: v2.1 | cronograma.html | 24/11/2026 | Visual unificado: passa a usar ../css/portal-theme.css (mesmos valores da v1.5). Só CSS de tela; folha impressa, regras de impressão, IDs e funções intactos. -->
+<!-- VERSION: v3.2 | cronograma.html | 29/11/2026 | Um lugar para ver e um para editar: a página só aparece no painel do Dashboard (admin) ou como gerador de agenda; aberta direto, leva ao Dashboard (admin) ou à tela inicial. -->
 <html lang="pt-BR" data-pagina="cronograma">
 <!-- VERSION: v3.1 | cronograma.html | 28/11/2026 | "Nova agenda" (aberta pelo botão do Dashboard, só admin): marca vários dias que o médico passou, grava como atendimentos manuais, marca a Coleta do mês como recebida e permite cancelar datas da grade (sem apagar). Nenhum caminho novo no banco. -->
 <!-- VERSION: v3.0 | cronograma.html | 28/11/2026 | Verificar cronograma: escrever direto em uma sala, sem cadastro (agenda com origem "avulso"). Anotação divide sala com médico, sai na folha e no PDF e não entra em confirmação, abertura nem grades. -->
@@ -30,6 +31,20 @@
   <!-- [v10.0] Visual do Dashboard (só tela) e cor do tema -->
   <link rel="stylesheet" href="../css/portal-visual.css" media="screen">
   <script src="../js/portal-cor.js"></script>
+  <!-- [v3.2] Nada do módulo aparece antes de saber como a página foi aberta (evita o menu antigo piscando).
+       cron-espera sai em cronNavLateral/cronAplicarPerfil; os 15 s são a reserva se nada disso acontecer. -->
+  <script>
+    (function () {
+      var r = document.documentElement;
+      r.classList.add('cron-espera');
+      if (new URLSearchParams(window.location.search).get('gerar') === '1') r.classList.add('cron-so-gerar');
+      window.setTimeout(function () { r.classList.remove('cron-espera'); }, 15000);
+    })();
+  </script>
+  <style>
+    html.cron-espera .content,html.cron-so-gerar .content{visibility:hidden;}
+    html.cron-espera:not(.cron-so-gerar) body::after{content:'Carregando cronograma…';position:fixed;left:0;right:0;top:45%;text-align:center;font:600 14px 'Inter',sans-serif;color:#475569;}
+  </style>
 </head>
 <body>
   <div class="red-bar"></div>
@@ -1140,7 +1155,14 @@
 
   // ── GERADOR DE AGENDA ──
   window.abrirGen = function() { document.getElementById('genModal').classList.add('open'); resetGen(); };
-  window.fecharGen = function() { document.getElementById('genModal').classList.remove('open'); };
+  window.fecharGen = function() {
+    document.getElementById('genModal').classList.remove('open');
+    // [v3.2] aberta só como gerador: fechar volta para quem abriu (tela inicial ou Dashboard)
+    if (!document.documentElement.classList.contains('cron-so-gerar')) return;
+    if (window.parent === window) { window.location.replace('../login.html'); return; }
+    window.parent.postMessage({ tipo: 'portal:voltar' }, window.location.origin);
+    window.abrirGen();   // deixa o gerador pronto para a próxima vez
+  };
   window.resetGen = function() { showGenStep(1); document.getElementById('genEsp').value=''; document.getElementById('genMed').innerHTML='<option value="">Escolha o médico...</option>'; document.getElementById('genMedicoWrap').style.display='none'; document.getElementById('genMedicoManualWrap').style.display='none'; document.getElementById('genPaste').value=''; document.getElementById('genBtnAvancar').disabled=true; document.getElementById('genBtnAvancar').style.opacity='.5'; };
 
   function showGenStep(n) {
@@ -4109,6 +4131,9 @@
     // chamada pelo módulo Firebase quando o perfil (admin ou não) é conhecido
     window.cronAplicarPerfil = function () {
       var adm = isAdmin();
+      // [v3.2] O módulo só é usado no painel do Dashboard (admin) ou como gerador de agenda; o resto volta ao lugar certo.
+      if (document.documentElement.classList.contains('cron-so-gerar')) document.documentElement.classList.remove('cron-espera');
+      else if (!adm || window.parent === window) { window.location.replace(adm ? 'dashboard.html?tab=cronograma' : '../login.html'); return; }
       ['btnImportarPdf', 'btnColarTexto', 'btnEditarSemana'].forEach(function (id) { var b = $(id); if (b) b.style.display = adm ? '' : 'none'; });   // [v1.9] edição do cronograma semanal só admin
       ['tabCronograma', 'tabConfig', 'tabGrpAdm', 'tabSep'].forEach(function (id) { var b = $(id); if (b) b.style.display = adm ? '' : 'none'; });   // [v1.5] + rótulo e divisor do grupo Admin
       if (!adm) return;
@@ -4193,6 +4218,7 @@
         navObs.observe(document.querySelector('.content'), { subtree: true, attributes: true, attributeFilter: ['class'] });
       }
       navAvisar();       // [v2.5] se a tela pedida estiver indisponível (ex.: Importar com grade ativa), avisa qual abriu
+      document.documentElement.classList.remove('cron-espera');   // [v3.2] menu novo pronto: pode mostrar
       S.confSelo = null; confAvisar();   // [v2.7] reenvia o contador ao menu
       return true;
     };
