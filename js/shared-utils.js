@@ -245,3 +245,47 @@ window.carregarLogoGlobal = async function(seletores) {
     console.warn('[carregarLogoGlobal]:', e.message);
   }
 };
+
+/* [v10.6] Botões só com ícone ganham nome (leitor de tela e dica ao passar o mouse).
+   Só preenche quando não há texto, aria-label nem title; não muda IDs, classes ou cliques. */
+(function () {
+  if (typeof document === 'undefined' || !window.MutationObserver) return;
+  var NOMES = {
+    'fa-xmark': 'Fechar', 'fa-times': 'Fechar', 'fa-trash': 'Excluir', 'fa-trash-can': 'Excluir', 'fa-trash-alt': 'Excluir',
+    'fa-pen': 'Editar', 'fa-edit': 'Editar', 'fa-pen-to-square': 'Editar', 'fa-pencil': 'Editar',
+    'fa-chevron-left': 'Anterior', 'fa-chevron-right': 'Próximo', 'fa-chevron-up': 'Subir', 'fa-chevron-down': 'Abrir',
+    'fa-arrow-left': 'Voltar', 'fa-arrow-up': 'Subir', 'fa-arrow-down': 'Descer',
+    'fa-plus': 'Adicionar', 'fa-minus': 'Remover', 'fa-eye': 'Ver', 'fa-eye-slash': 'Ocultar',
+    'fa-rotate': 'Atualizar', 'fa-sync': 'Atualizar', 'fa-arrows-rotate': 'Atualizar', 'fa-rotate-left': 'Desfazer',
+    'fa-right-left': 'Trocar', 'fa-gear': 'Configurar', 'fa-cog': 'Configurar', 'fa-copy': 'Copiar', 'fa-print': 'Imprimir',
+    'fa-download': 'Baixar', 'fa-upload': 'Enviar arquivo', 'fa-floppy-disk': 'Salvar', 'fa-save': 'Salvar', 'fa-check': 'Confirmar',
+    'fa-magnifying-glass': 'Buscar', 'fa-search': 'Buscar', 'fa-magnifying-glass-location': 'Buscar endereço',
+    'fa-up-right-and-down-left-from-center': 'Ampliar', 'fa-ban': 'Cancelar', 'fa-key': 'Senha', 'fa-bars': 'Menu',
+    'fa-file-pdf': 'Gerar PDF', 'fa-file-excel': 'Exportar planilha', 'fa-whatsapp': 'WhatsApp'
+  };
+  function nomear(b) {
+    if ((b.textContent || '').trim()) return;
+    var icone = b.querySelector('i[class*="fa-"]');
+    if (!icone) return;
+    b.setAttribute('data-so-icone', '');
+    if (b.getAttribute('aria-label') || b.getAttribute('title')) return;
+    for (var i = 0; i < icone.classList.length; i++) {
+      var nome = NOMES[icone.classList[i]];
+      if (nome) { b.setAttribute('aria-label', nome); b.setAttribute('title', nome); return; }
+    }
+  }
+  function varrer(no) {
+    if (!no || no.nodeType !== 1) return;
+    if (no.tagName === 'BUTTON') nomear(no);
+    var lista = no.getElementsByTagName('button');
+    for (var i = 0; i < lista.length; i++) nomear(lista[i]);
+  }
+  function iniciar() {
+    varrer(document.body);
+    new MutationObserver(function (mudancas) {
+      mudancas.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, varrer); });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
+  else iniciar();
+})();

@@ -19,20 +19,20 @@
   <title>Cronograma</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <script src="../js/firebase-config.js"></script>
-  <script src="../js/shared-utils.js"></script>
-  <script src="../js/cron-folha-semana.js"></script><!-- [v2.6] folha semanal impressa -->
+  <script src="../js/firebase-config.js?v=10.6"></script>
+  <script src="../js/shared-utils.js?v=10.6"></script>
+  <script src="../js/cron-folha-semana.js?v=10.6"></script><!-- [v2.6] folha semanal impressa -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="../js/pages/cronograma-1.js"></script>
+  <script src="../js/pages/cronograma-1.js?v=10.6"></script>
   <!-- [v1.3] planilha modelo/importação (XLSX.js) e PDF semanal (jsPDF) — mesmas versões já usadas em outras páginas -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <link rel="stylesheet" href="../css/portal-theme.css">
-  <link rel="stylesheet" href="../css/pages/cronograma-1.css">
-  <link rel="stylesheet" href="../css/portal-interaction.css" media="screen">
+  <link rel="stylesheet" href="../css/portal-theme.css?v=10.6">
+  <link rel="stylesheet" href="../css/pages/cronograma-1.css?v=10.6">
+  <link rel="stylesheet" href="../css/portal-interaction.css?v=10.6" media="screen">
   <!-- [v10.0] Visual do Dashboard (só tela) e cor do tema -->
-  <link rel="stylesheet" href="../css/portal-visual.css" media="screen">
-  <script src="../js/portal-cor.js"></script>
+  <link rel="stylesheet" href="../css/portal-visual.css?v=10.6" media="screen">
+  <script src="../js/portal-cor.js?v=10.6"></script>
   <!-- [v3.2] Nada do módulo aparece antes de saber como a página foi aberta (evita o menu antigo piscando).
        cron-espera sai em cronNavLateral/cronAplicarPerfil; os 15 s são a reserva se nada disso acontecer. -->
   <script>
@@ -1322,7 +1322,7 @@
        Leitura: qualquer usuário logado.  Escrita: só admin (gate no client + Rules).
        Não altera funções existentes; renderAgenda() delega para calRenderAgendaDia().
        ═══════════════════════════════════════════════════════════════ -->
-  <script src="../js/pages/cronograma-2.js"></script>
+  <script src="../js/pages/cronograma-2.js?v=10.6"></script>
 
 
   <script>
@@ -1669,7 +1669,14 @@
     function carregarProfs() {
       var fu = window.__fb; if (S.profs !== null || !fu || !fu.get) return;
       S.profs = {};
-      fu.get(fu.ref(fu.db, 'admin/profissionais')).then(function (s) { S.profs = s.exists() ? s.val() : {}; }).catch(function () { S.profs = {}; });
+      fu.get(fu.ref(fu.db, 'admin/profissionais')).then(function (s) { S.profs = s.exists() ? s.val() : {}; montarProfs($('cronMedProf').value); }).catch(function () { S.profs = {}; });
+    }
+    // [v10.6] o vínculo salvo continua selecionado mesmo antes de a lista carregar (antes, salvar na 1ª abertura apagava)
+    function montarProfs(sel) {
+      var ps = S.profs || {}, pk = Object.keys(ps).sort(function (a, b) { return String((ps[a] || {}).nome || '').localeCompare(String((ps[b] || {}).nome || ''), 'pt'); });
+      $('cronMedProf').innerHTML = '<option value="">Sem vínculo</option>' + pk.map(function (k) { return '<option value="' + esc(k) + '">' + esc((ps[k] || {}).nome || k) + '</option>'; }).join('') +
+        (sel && !ps[sel] ? '<option value="' + esc(sel) + '">Vínculo salvo</option>' : '');
+      $('cronMedProf').value = sel || '';
     }
     window.cronMedAbrir = function (id) {
       carregarProfs();
@@ -1681,8 +1688,7 @@
       $('cronMedEnc').value = typeof m.limiteEncaixes === 'number' ? m.limiteEncaixes : '';
       $('cronMedIdade').value = m.idadeAtend || ''; $('cronMedPorAg').value = m.porAgenda || '';
       $('cronMedWhats').value = zapFmt(m.whatsapp) || m.whatsapp || '';   // [v2.7]
-      var ps = S.profs || {}, pk = Object.keys(ps).sort(function (a, b) { return String((ps[a] || {}).nome || '').localeCompare(String((ps[b] || {}).nome || ''), 'pt'); });
-      $('cronMedProf').innerHTML = '<option value="">Sem vínculo</option>' + pk.map(function (k) { return '<option value="' + esc(k) + '"' + (m.profKey === k ? ' selected' : '') + '>' + esc((ps[k] || {}).nome || k) + '</option>'; }).join('');
+      montarProfs(m.profKey || '');
       var dias = String(m.diasFixos || '').split(',');
       Array.prototype.forEach.call($('cronMedDias').querySelectorAll('input'), function (c) { c.checked = dias.indexOf(c.value) >= 0; });
       $('cronMedObs').value = m.obs || ''; $('cronMedAtivo').checked = m.ativo !== false;
@@ -4440,8 +4446,8 @@
   })();
   </script>
 
-  <script src="../js/medicos-central.js?v=10.5"></script><!-- [v10.5] -->
-  <script type="module" src="../js/pages/cronograma-3.js?v=10.5"></script>
+  <script src="../js/medicos-central.js?v=10.6"></script><!-- [v10.5] -->
+  <script type="module" src="../js/pages/cronograma-3.js?v=10.6"></script>
 
   <!-- [v1.6] Modos de abertura por URL (só adições):
        ?embed=1  → usado pelo Dashboard (aba Cronograma do admin): esconde o cabeçalho próprio do módulo.
@@ -4537,7 +4543,7 @@
     .cron-nov-caixa.alerta{border-color:#fcd34d;background:#fffbeb;color:#78350f;}
     .cron-nov-caixa.erro{border-color:#fca5a5;background:#fef2f2;color:#991b1b;}
   </style>
-  <script src="../js/pages/cronograma-4.js"></script>
+  <script src="../js/pages/cronograma-4.js?v=10.6"></script>
 </body>
 </html>
 

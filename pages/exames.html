@@ -1,4 +1,5 @@
 ﻿<!DOCTYPE html>
+<!-- VERSION: v10.6 | exames.html | 29/11/2026 | Gaveta e histórico mostram 100 por vez, com "Mostrar mais". Busca e exportação continuam em tudo. -->
 <!-- VERSION: v2.0 | exames.html | 24/11/2026 | Visual unificado com o Caixa: usa ../css/portal-theme.css, fundo claro no lugar do gradiente, cartões sólidos, abas em pílula. Só CSS; IDs e funções intactos. -->
 <!-- VERSION: v10.4 | exames.html | 29/11/2026 | [v10.4] Relatório de exames: ultrassom fora da lista não aparece mais como Ecocardiograma; Ecodoppler de vasos ou outros órgãos é Ultrassom; "Ultrassonografia" e "Doppler" são lidos como Ultrassom; fim do "G " em nomes "USG ...". Nenhum ID, função global, caminho ou dado alterado. -->
 <html lang="pt-BR" data-pagina="exames">
@@ -9,15 +10,15 @@
   <title>Retirada de Exames</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="../js/firebase-config.js"></script>
-  <script src="../js/shared-utils.js"></script>
+  <script src="../js/firebase-config.js?v=10.6"></script>
+  <script src="../js/shared-utils.js?v=10.6"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <link rel="stylesheet" href="../css/portal-theme.css">
-  <link rel="stylesheet" href="../css/pages/exames-1.css">
-  <link rel="stylesheet" href="../css/portal-interaction.css" media="screen">
+  <link rel="stylesheet" href="../css/portal-theme.css?v=10.6">
+  <link rel="stylesheet" href="../css/pages/exames-1.css?v=10.6">
+  <link rel="stylesheet" href="../css/portal-interaction.css?v=10.6" media="screen">
   <!-- [v10.0] Visual do Dashboard (só tela) e cor do tema -->
-  <link rel="stylesheet" href="../css/portal-visual.css" media="screen">
-  <script src="../js/portal-cor.js"></script>
+  <link rel="stylesheet" href="../css/portal-visual.css?v=10.6" media="screen">
+  <script src="../js/portal-cor.js?v=10.6"></script>
 </head>
 <body>
   <div class="red-bar"></div>
@@ -256,6 +257,27 @@
     });
 
     let examesPendentes = {}, examesRetirados = {};
+
+    // [v10.6] a gaveta e o histórico desenham em blocos (milhares de itens travavam a tela).
+    // Filtro, contadores e exportação continuam usando todos os registros.
+    const BLOCO_EXAMES = 100;
+    const verMais = { gaveta: { chave: '', limite: BLOCO_EXAMES }, hist: { chave: '', limite: BLOCO_EXAMES } };
+    function cortarBloco(onde, chave, lista) {
+      const v = verMais[onde];
+      if (v.chave !== chave) { v.chave = chave; v.limite = BLOCO_EXAMES; }
+      return lista.slice(0, v.limite);
+    }
+    function botaoMais(onde, mostrando, total) {
+      if (mostrando >= total) return '';
+      return `<div class="exames-mais" style="grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 0 4px;">
+        <span style="font-size:12px;color:var(--gray-600);">Mostrando ${mostrando} de ${total}</span>
+        <button type="button" onclick="examesMostrarMais('${onde}')" style="padding:10px 22px;background:var(--gray-100);color:var(--gray-600);border:1.5px solid var(--gray-200);border-radius:10px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;">Mostrar mais ${Math.min(BLOCO_EXAMES, total - mostrando)}</button>
+      </div>`;
+    }
+    window.examesMostrarMais = function(onde) {
+      verMais[onde].limite += BLOCO_EXAMES;
+      if (onde === 'gaveta') window.renderGaveta(); else window.renderHistorico();
+    };
     let erroHistorico = false;
 
     onAuthStateChanged(auth, async user => {
@@ -348,7 +370,8 @@
       const grid = document.getElementById('gavetaGrid');
       if (!lista.length) { grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><i class="fas fa-inbox"></i><p>Nenhum exame na gaveta</p></div>'; return; }
 
-      grid.innerHTML = lista.map(e => {
+      const visiveis = cortarBloco('gaveta', [busca, tipo, status].join('|'), lista); // [v10.6]
+      grid.innerHTML = visiveis.map(e => {
         const dias = diasParado(e);
         let cardClass='pendente', badgeClass='badge-ok', badgeTxt='Hoje';
 
@@ -394,7 +417,7 @@
             <button class="btn-del-card" onclick="deletarExame('${e.id}')"><i class="fas fa-trash"></i></button>
           </div>
         </div>`;
-      }).join('');
+      }).join('') + botaoMais('gaveta', visiveis.length, lista.length);
     };
 
     window.renderHistorico = function() {
@@ -408,7 +431,8 @@
       const el = document.getElementById('histContainer');
       if (erroHistorico) { el.innerHTML = '<p class="hist-empty" role="status">Não foi possível carregar o histórico. Atualize a página para tentar novamente.</p>'; return; }
       if (!lista.length) { el.innerHTML = '<div class="hist-empty">Nenhum exame retirado ainda</div>'; return; }
-      el.innerHTML = `<table class="hist-table"><thead><tr><th>Paciente</th><th>Tipo de Exame</th><th>Retirado por</th><th>Data da Retirada</th></tr></thead><tbody>${lista.map(e=>`<tr><td><strong>${esc(e.paciente||'—')}</strong></td><td>${esc(e.tipo||'—')}</td><td>${esc(e.quemRetirou||'—')}</td><td>${e.retiradoEm?new Date(e.retiradoEm).toLocaleString('pt-BR'):'—'}</td></tr>`).join('')}</tbody></table>`;
+      const visiveis = cortarBloco('hist', [busca, data].join('|'), lista); // [v10.6]
+      el.innerHTML = `<table class="hist-table"><thead><tr><th>Paciente</th><th>Tipo de Exame</th><th>Retirado por</th><th>Data da Retirada</th></tr></thead><tbody>${visiveis.map(e=>`<tr><td><strong>${esc(e.paciente||'—')}</strong></td><td>${esc(e.tipo||'—')}</td><td>${esc(e.quemRetirou||'—')}</td><td>${e.retiradoEm?new Date(e.retiradoEm).toLocaleString('pt-BR'):'—'}</td></tr>`).join('')}</tbody></table>` + botaoMais('hist', visiveis.length, lista.length);
     };
 
     // cadastrarExame removido — substituído por adicionarCadastro (via AMEI)

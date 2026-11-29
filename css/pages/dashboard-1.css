@@ -605,3 +605,10 @@ body{
     flex-shrink: 0;
   }
 }
+
+/* [v10.6] Celular: filtros do Caixa e dos Fechamentos quebram linha (a tela ficava mais larga que o aparelho) e campos em 16px */
+@media screen and (max-width:640px){
+  .caixa-search{flex-wrap:wrap;}
+  .caixa-search input,.caixa-search select{flex:1 1 140px;min-width:0;max-width:100%;}
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px !important;}
+}
