@@ -1146,7 +1146,7 @@ function renderizarPonto(){
   _pontoData.forEach(function(f){if(f.depto!=='—')deptos[f.depto]=1;});
   var sel=document.getElementById('pontoDepto');
   sel.innerHTML='<option value="">Todos os departamentos</option>';
-  Object.keys(deptos).sort().forEach(function(d){sel.innerHTML+='<option value="'+d+'">'+d+'</option>';});
+  Object.keys(deptos).sort().forEach(function(d){sel.innerHTML+='<option value="'+window.esc(d)+'">'+window.esc(d)+'</option>';}); // [v9.1]
   var pd=document.getElementById('pontoPeriodo');
   if(_pontoPeriodo){pd.textContent='📅 Período: '+_pontoPeriodo;pd.style.display='block';var pSumPos=document.getElementById('pSumPos');if(pSumPos)pSumPos.textContent=_pontoPeriodo;}
   document.getElementById('pontoFiltros').style.display='flex';
@@ -1180,8 +1180,8 @@ window.filtrarPonto=function(){
     // Badge de horas: destaca quando >= 8h no total
     var horasBadge='<span style="font-size:15px;font-weight:900;color:#0A1F44;">'+hVal+'<span style="font-size:11px;font-weight:600;color:#475569;">h</span>'+(mVal>0?' <span style="font-size:13px;font-weight:700;color:#334155;">'+mVal+'<span style="font-size:10px;color:#64748b;">min</span></span>':'')+'</span>';
     return '<tr style="background:'+rbg+';border-bottom:1px solid #f1f5f9;">'
-      +'<td style="padding:10px 12px;font-weight:700;color:#0A1F44;">'+f.nome+'<div style="font-size:10px;color:#94a3b8;font-weight:400;">'+f.funcao+'</div></td>'
-      +'<td style="padding:10px 8px;font-size:11px;color:#94a3b8;">'+f.depto+'</td>'
+      +'<td style="padding:10px 12px;font-weight:700;color:#0A1F44;">'+window.esc(f.nome)+'<div style="font-size:10px;color:#94a3b8;font-weight:400;">'+window.esc(f.funcao)+'</div></td>' // [v9.1]
+      +'<td style="padding:10px 8px;font-size:11px;color:#94a3b8;">'+window.esc(f.depto)+'</td>' // [v9.1]
       +'<td style="padding:10px 12px;text-align:center;">'+horasBadge+'</td>'
       +'<td style="padding:10px 8px;text-align:center;">'+(f.faltas>0?'<span style="background:#fee2e2;color:#dc2626;border-radius:6px;padding:2px 8px;font-weight:700;">'+f.faltas+'</span>':'<span style="color:#86efac;">0</span>')+'</td>'
       +'<td style="padding:10px 8px;text-align:center;">'+(f.incompletas>0?'<span style="background:#fef3c7;color:#d97706;border-radius:6px;padding:2px 8px;font-weight:700;">'+f.incompletas+'</span>':'<span style="color:#86efac;">0</span>')+'</td>'
@@ -1209,9 +1209,9 @@ window.abrirPontoModal=function(idx){
     var trabLabel=d.status==='falta'?'—':('<strong style="font-size:14px;color:#0A1F44;">'+h+'</strong><span style="font-size:11px;color:#64748b;">h</span>'+(m>0?' <strong style="font-size:13px;color:#334155;">'+m+'</strong><span style="font-size:10px;color:#94a3b8;">min</span>':''));
     var statusBadge=d.status==='falta'?'<span style="background:#fee2e2;color:#dc2626;border-radius:6px;padding:2px 8px;font-size:10px;font-weight:700;">FALTA</span>':d.status==='incompleta'?'<span style="background:#fef3c7;color:#d97706;border-radius:6px;padding:2px 8px;font-size:10px;font-weight:700;">INCOMPLETO</span>':'<span style="background:#dcfce7;color:#16a34a;border-radius:6px;padding:2px 8px;font-size:10px;font-weight:700;">OK</span>';
     html+='<tr style="border-bottom:1px solid #f1f5f9;background:'+bg+';">'
-      +'<td style="padding:8px 10px;font-weight:600;color:#334155;">'+d.data+'</td>'
-      +'<td style="padding:8px;text-align:center;font-weight:700;color:#0A1F44;font-size:13px;">'+d.e1+'</td>'
-      +'<td style="padding:8px;text-align:center;font-weight:700;color:#0A1F44;font-size:13px;">'+d.s2+'</td>'
+      +'<td style="padding:8px 10px;font-weight:600;color:#334155;">'+window.esc(d.data)+'</td>' // [v9.1]
+      +'<td style="padding:8px;text-align:center;font-weight:700;color:#0A1F44;font-size:13px;">'+window.esc(d.e1)+'</td>'
+      +'<td style="padding:8px;text-align:center;font-weight:700;color:#0A1F44;font-size:13px;">'+window.esc(d.s2)+'</td>'
       +'<td style="padding:8px;text-align:center;">'+trabLabel+'</td>'
       +'<td style="padding:8px;text-align:center;">'+statusBadge+'</td>'
       +'</tr>';
