@@ -66,7 +66,8 @@
   window.cronFolhaSemanaHtml = function (o) {
     var esc = window.esc, dias = o.dias, listas = o.listas;
     var total = 0; dias.forEach(function (d) { var n = o.agendados(d); if (typeof n === 'number') total += n; });
-    var logoH = o.logo ? '<img src="' + o.logo + '" alt="Logo">' : '<span class="lt">AMEI</span>';
+    // [v9.0] Escapa o valor antes de interpolá-lo no atributo da imagem.
+    var logoH = o.logo ? '<img src="' + esc(o.logo) + '" alt="Logo">' : '<span class="lt">AMEI</span>';
     function linha(per, sl, rot, esp) {
       var cheias = 0;
       var tds = dias.map(function (d, i) {
