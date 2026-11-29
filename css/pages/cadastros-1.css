@@ -1,0 +1,17 @@
+/* [v9.0] Bloco movido da página para um arquivo estático. */
+    /* [v1.1] Visual unificado: tokens, cabecalho, botoes, campos, abas, modal e
+       toast vivem em ../css/portal-theme.css. Aqui ficam so as regras proprias
+       desta pagina. Nenhum id, classe ou funcao foi renomeado. */
+    .content{max-width:1200px;}
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:20px 22px;margin-bottom:18px;box-shadow:var(--shadow);}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+    .form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px;}
+    .row{display:flex;align-items:center;gap:14px;padding:13px 15px;background:var(--gray-50);border:1px solid var(--line);border-radius:var(--r-ctl);margin-bottom:9px;transition:border-color .18s;flex-wrap:wrap;}
+    .row:hover{border-color:var(--gray-300);}
+    .row-avatar{width:38px;height:38px;border-radius:10px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;}
+    .row-info{flex:1;min-width:180px;}
+    .row-name{font-size:13px;font-weight:600;color:var(--ink);}
+    .row-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+    .parceiro-select-bar{display:flex;gap:10px;align-items:center;margin-bottom:18px;flex-wrap:wrap;}
+    .loading-screen{position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;z-index:999;}
+    @media(max-width:768px){.form-grid,.form-grid-3{grid-template-columns:1fr;}}
