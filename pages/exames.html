@@ -1,5 +1,6 @@
 ﻿<!DOCTYPE html>
 <!-- VERSION: v2.0 | exames.html | 24/11/2026 | Visual unificado com o Caixa: usa ../css/portal-theme.css, fundo claro no lugar do gradiente, cartões sólidos, abas em pílula. Só CSS; IDs e funções intactos. -->
+<!-- VERSION: v10.4 | exames.html | 29/11/2026 | [v10.4] Relatório de exames: ultrassom fora da lista não aparece mais como Ecocardiograma; Ecodoppler de vasos ou outros órgãos é Ultrassom; "Ultrassonografia" e "Doppler" são lidos como Ultrassom; fim do "G " em nomes "USG ...". Nenhum ID, função global, caminho ou dado alterado. -->
 <html lang="pt-BR" data-pagina="exames">
 <head>
   <link rel="icon" href="../assets/favicon.png" type="image/png">
@@ -590,8 +591,12 @@
     function detectarTipoAmei(procedimento) {
       const p = procedimento.trim();
       const u = p.toUpperCase();
-      // Ecocardiograma
-      if (/ECODOPPLER|ECOCARDIOGRAMA/i.test(u)) return 'Ecocardiograma';
+      // [v10.4] compara sem acentos
+      const s = u.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      // Ecocardiograma — [v10.4] "Ecodoppler" de vasos ou de outros órgãos é ultrassom
+      const naoCoracao = /^USG?[\s–-]|CAROTID|VERTEBRA|VENOS|ARTERI|VASCUL|AORTA|ILIAC|MMII|MMSS|MEMBRO|TRANSCRAN|\bRENA(L|IS)\b|\bVEIAS?\b|TIREOID|MAMA|BOLSA|TESTIC|ESCROT|ABDOM|PROSTAT|PENIS|CERVICAL|PELVI|OBSTETR|TRANSVAG|FIGADO/.test(s);
+      if (/ECO\s*CARDIO|ECO\s*-?\s*DOPPLER\s*CARDIO|DOPPLER\s*CARDI/.test(s) ||
+          (/ECO\s*-?\s*DOPPLER/.test(s) && !naoCoracao)) return 'Ecocardiograma';
       // Ergométrico
       if (/ERGOMETRICO|ERGOMÉTRICO/i.test(u)) return 'Teste Ergométrico';
       // EEG
@@ -601,9 +606,10 @@
       // Potencial Evocado
       if (/POTENCIAL EVOCADO/i.test(u)) return 'Potencial Evocado';
       // Ultrassom — preserva subtipo
-      if (/^US\s|^US\s*DE\s|^US\s*[–-]\s|USG|ULTRASSOM/i.test(u)) {
-        // Remove prefixo "US de " e parênteses
-        const sub = p.replace(/^US\s*(de\s*|[–-]\s*)?/i,'').replace(/\(.*?\)/g,'').trim();
+      // [v10.4] também "Ultrassonografia", "Ultrasonografia" e "Doppler"
+      if (/^US\s|^US\s*[–-]|USG|ULTRASSOM|ULTRA\s*-?\s*SS?ONOGRAF|DOPPLER/.test(s)) {
+        // Remove prefixo ("US de ", "USG ", "Ultrassom ") e parênteses
+        const sub = p.replace(/^(USG|US|ULTRASSOM|ULTRA\s*-?\s*SS?ONOGRAFIA)(?![A-Za-zÀ-ÿ])\s*([–-]\s*)?(d[eoa]s?\s+)?/i,'').replace(/\(.*?\)/g,'').trim();
         // Simplificar nomes longos
         const sl = sub.toLowerCase();
         if (/abdome/i.test(sl))    return 'Ultrassom - Abdome total';
@@ -703,7 +709,7 @@
               ${item.exames.map((ex, ei) => `
                 <div class="cad-exame-row" id="cadex-${ex.id}">
                   <select class="cad-select" onchange="_cadItems[${i}].exames[${ei}].tipo=this.value">
-                    ${TIPOS_EXAME.map(t => `<option value="${esc(t)}" ${t===ex.tipo?'selected':''}>${esc(t)}</option>`).join('')}
+                    ${(TIPOS_EXAME.includes(ex.tipo) ? TIPOS_EXAME : [ex.tipo].concat(TIPOS_EXAME)).map(t => `<option value="${esc(t)}" ${t===ex.tipo?'selected':''}>${esc(t)}</option>`).join('')}
                   </select>
                   ${item.exames.length > 1 ? `<button class="cad-del-exame" onclick="removerExameItem(${i},${ei})" title="Remover"><i class="fas fa-xmark"></i></button>` : ''}
                 </div>`).join('')}
