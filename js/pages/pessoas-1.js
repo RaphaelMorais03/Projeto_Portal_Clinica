@@ -17,17 +17,8 @@
     const lista = v => !v ? [] : (Array.isArray(v) ? v : Object.keys(v).map(k => v[k])).filter(Boolean);
 
     /* ───────── leitura das fontes (todas SOMENTE LEITURA) ───────── */
-    /* [v1.0] lista fixa de profissionais embutida no fechamento.html (fallback do Fechamento). Lida do próprio arquivo para não duplicar CPFs em outro código. */
-    async function lerListaFixa() {
-      try {
-        const r = await fetch('fechamento.html', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
-        const t = await r.text(); const i = t.indexOf('const baseProfissionais'); if (i < 0) return { itens: [], erro: 'bloco não encontrado' };
-        const j = t.indexOf('];', i); const bloco = t.slice(i, j);
-        const out = []; const re = /\{\s*nome:\s*'((?:[^'\\]|\\.)*)'\s*,\s*documento:\s*'([^']*)'/g; let m;
-        while ((m = re.exec(bloco))) out.push({ nome: m[1].replace(/\\'/g, "'"), cpf: dg(m[2]) });
-        return { itens: out, erro: '' };
-      } catch (e) { return { itens: [], erro: e.message }; }
-    }
+    /* [v11.2] a lista fixa com CPFs saiu do fechamento.html; esses registros estão em admin/profissionais */
+    async function lerListaFixa() { return { itens: [], erro: '' }; }
 
     /* ───────── agrupamento ───────── */
     let REL = null;
@@ -239,7 +230,7 @@
       const n = fn => G.filter(fn).length;
       document.getElementById('kpis').innerHTML = [
         [G.length, 'Pessoas distintas (por CPF)'],
-        [REL.fontes.admin.length + ' / ' + REL.fontes.extras.length + ' / ' + REL.fontes.fixa.length, 'Admin / Fechamento / Lista fixa'],
+        [REL.fontes.admin.length + ' / ' + REL.fontes.extras.length, 'Admin / Fechamento'], // [v11.2]
         [REL.cronoTotal, 'Médicos no Cronograma'],
         [n(g => g.lote && !g.pessoaId), 'Prontos p/ confirmar'],
         [n(g => !!g.pessoaId), 'Já cadastrados'],
@@ -427,13 +418,7 @@
     async function uniLer() {
       const obrig = ['admin/profissionais', 'fechamento/profissionais_extras', 'fechamento/profissionais_apagados', 'crono/medicos', 'pessoas', 'pessoas_financeiro'];
       const v = await Promise.all(obrig.map(lerRef));   // qualquer falha interrompe: não se unifica com dados pela metade
-      const r = await fetch('fechamento.html', { cache: 'no-store' }); if (!r.ok) throw new Error('lista fixa: HTTP ' + r.status);
-      const t = await r.text(), i = t.indexOf('const baseProfissionais'); if (i < 0) throw new Error('lista fixa não encontrada');
-      const fixa = [], re = /\{\s*nome:\s*'((?:[^'\\]|\\.)*)'\s*,\s*documento:\s*'([^']*)'([^}]*)\}/g; let m;
-      const bloco = t.slice(i, t.indexOf('];', i));
-      while ((m = re.exec(bloco))) { const rg = /regime:\s*'([^']*)'/.exec(m[3]); fixa.push({ nome: m[1].replace(/\\'/g, "'"), documento: m[2], regime: rg ? rg[1] : '' }); }
-      if (!fixa.length) throw new Error('lista fixa vazia');
-      return { admin: v[0] || {}, extras: v[1] || [], apagados: v[2] || [], crono: v[3] || {}, pessoas: v[4] || {}, financeiro: v[5] || {}, fixa };
+      return { admin: v[0] || {}, extras: v[1] || [], apagados: v[2] || [], crono: v[3] || {}, pessoas: v[4] || {}, financeiro: v[5] || {}, fixa: [] }; // [v11.2]
     }
     /* a mesma lista que o Fechamento mostra hoje */
     function uniListaFechamento(d) {
