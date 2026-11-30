@@ -1,10 +1,11 @@
+<!-- VERSION: v2.4 | login.html | 29/11/2026 | [v11.0] Botão de cor e modo escuro ao lado de Sair; a escolha fica salva no usuário. -->
 <!-- VERSION: v2.3 | login.html | 29/11/2026 | "Gerar agenda" abre em uma janela sobre a tela inicial, sem sair do login. -->
 <!-- VERSION: v2.2 | login.html | 28/11/2026 | Cronograma da tela inicial mostra o texto escrito na sala (anotação) por inteiro, em cinza, e não o conta nos indicadores. -->
 <!-- VERSION: v2.1 | login.html | 27/11/2026 | "Imprimir semana" da tela inicial sai na mesma folha do Dashboard (js/cron-folha-semana.js). -->
 <!-- VERSION: v1.9 | login.html | 19/11/2026 | Vitrine do cronograma, KPIs e botão Gerar agenda só para admin ou perms.cronograma (sem leitura de crono/dias para os demais). Só adições. -->
 <!-- VERSION: v1.5 | login.html | 17/11/2026 | feat: tela inicial com saudação + vitrine do cronograma (Dia/Semana/Mês, somente leitura) acima dos cards; card Cronograma deixa de aparecer (módulo segue acessível pelo Dashboard/Gerar agenda). Só adições + 1 linha removida (exibição do cardCronograma). v1.4 | login.html | 30/10/2026 | fix: card Contratos visível também para usuários com perms.contratos (antes só admin). v1.3 | login.html | 16/10/2026 | feat: card "Emissão de notas" (somente admin) → pages/emissao-notas.html. v1.2 | 03/10/2026 | visual: novo login (card branco sobre fundo navy, tom índigo, splash escura) — sem alteração de lógica. v1.1 | 14/07/2026 | feat: card Contratos + botão de novidades com changelog -->
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-pagina="login">
 <head>
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <meta charset="UTF-8">
@@ -15,10 +16,15 @@
   <script src="js/firebase-config.js?v=10.6"></script>
   <script src="js/shared-utils.js?v=10.6"></script>
   <script src="js/cron-folha-semana.js?v=10.6"></script><!-- [v2.1] folha semanal impressa -->
-  <link rel="stylesheet" href="css/pages/login-1.css?v=10.7">
+  <link rel="stylesheet" href="css/pages/login-1.css?v=11.0">
   <link rel="stylesheet" href="css/portal-interaction.css?v=10.6" media="screen">
+  <!-- [v11.0] Cor escolhida e modo escuro (só tela) -->
+  <link rel="stylesheet" href="css/portal-cores.css?v=11.0" media="screen">
+  <script src="js/portal-cor.js?v=11.0"></script>
+  <script src="js/portal-tema.js?v=11.0"></script>
 </head>
 <body>
+  <div id="toastBox" role="status" aria-live="polite"></div><!-- [v11.0] avisos (window.toast) -->
   <!-- ── Splash de carregamento ── -->
   <div id="splashScreen">
     <div class="sp-logo"><img src="assets/favicon.png" alt="Logo"></div>
@@ -92,6 +98,26 @@
       </div>
       <div class="p-header-right">
         <div class="p-user"><i class="fas fa-user"></i> <span id="pUserNome">—</span></div>
+        <!-- [v11.0] Cor e modo escuro -->
+        <div class="ap-box" id="apBox">
+          <button type="button" class="ap-btn" id="apBtn" aria-expanded="false" aria-controls="apPop" title="Cor e modo escuro" aria-label="Cor e modo escuro"><i class="fas fa-palette"></i></button>
+          <div class="ap-pop" id="apPop" hidden>
+            <div class="ap-tit">Cor</div>
+            <div class="ap-cores">
+              <button type="button" class="ap-cor" data-ap-cor="azul"><span class="ap-bola" data-amostra="azul"></span>Azul</button>
+              <button type="button" class="ap-cor" data-ap-cor="rosa"><span class="ap-bola" data-amostra="rosa"></span>Rosa</button>
+              <button type="button" class="ap-cor" data-ap-cor="verde"><span class="ap-bola" data-amostra="verde"></span>Verde</button>
+              <button type="button" class="ap-cor" data-ap-cor="laranja"><span class="ap-bola" data-amostra="laranja"></span>Laranja</button>
+              <button type="button" class="ap-cor" data-ap-cor="roxo"><span class="ap-bola" data-amostra="roxo"></span>Roxo</button>
+            </div>
+            <div class="ap-tit">Aparência</div>
+            <div class="ap-modos">
+              <button type="button" class="ap-modo" data-ap-modo="claro"><i class="fas fa-sun"></i> Claro</button>
+              <button type="button" class="ap-modo" data-ap-modo="escuro"><i class="fas fa-moon"></i> Escuro</button>
+            </div>
+            <div class="ap-nota">Fica salvo no seu usuário.</div>
+          </div>
+        </div>
         <button class="btn-sair" onclick="sair()"><i class="fas fa-right-from-bracket"></i> <span class="bs-t">Sair</span></button>
       </div>
     </div>
@@ -215,7 +241,7 @@
     import { initializeApp }           from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut }
       from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
-    import { getDatabase, ref, get, query, orderByKey, startAt, endAt }   from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js"; // [v1.5] + query/orderByKey/startAt/endAt (vitrine do cronograma)
+    import { getDatabase, ref, get, set, query, orderByKey, startAt, endAt }   from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js"; // [v1.5] + query/orderByKey/startAt/endAt (vitrine do cronograma)
 
     const app  = initializeApp(window.FIREBASE_CONFIG);
     const auth = getAuth(app);
@@ -240,6 +266,20 @@
       s.classList.remove('fade-out');
     }
 
+    // [v11.0] Cor e modo escuro do usuário: operacao/{uid}/preferencias (cada um lê e grava só o próprio).
+    async function ligarAparencia(user, sessao) {
+      if (!window.portalAparencia) return;
+      const caminho = ref(db, 'operacao/' + user.uid + '/preferencias');
+      let salvas = null;
+      try { salvas = (await get(caminho)).val(); }
+      catch (e) { console.warn('[aparencia] leitura', e); }
+      if (sessao !== sessaoPortal) return;
+      window.portalAparencia.entrar(user.uid, salvas, p => set(caminho, { cor: p.cor, modo: p.modo, atualizadoEm: Date.now() }).catch(e => {
+        console.warn('[aparencia] gravação', e);
+        if (window.toast) window.toast('Não foi possível salvar no seu usuário. A escolha vale só neste computador.', 'error');
+      }));
+    }
+
     let splashTimer;
     let sessaoPortal = 0; // [v2.0] Só a sessão mais recente pode revelar o portal.
     onAuthStateChanged(auth, async user => {
@@ -259,8 +299,10 @@
       try {
         if (user) {
           mostrarSplash('Carregando portal');
+          ligarAparencia(user, sessao); // [v11.0] não atrasa a abertura
           await abrirPortal(user, sessao);
         } else {
+          if (window.portalAparencia) window.portalAparencia.sair(); // [v11.0]
           document.getElementById('telaLogin').style.display = 'flex';
         }
       } catch (e) {

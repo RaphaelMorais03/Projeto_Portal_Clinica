@@ -552,6 +552,8 @@
     /* ════════════════════════════════════════
        GRÁFICO
     ════════════════════════════════════════ */
+    // [v11.0] Cores do gráfico acompanham o modo escuro (canvas não segue o CSS).
+    function npsEscuro() { return document.documentElement.getAttribute('data-modo') === 'escuro'; }
     function renderChart(ranking) {
       const top    = ranking.slice(0, Math.min(12, ranking.length));
       const labels = top.map(r => r.nome.split(' ').slice(0, 2).join(' '));
@@ -578,10 +580,10 @@
           scales: {
             x: {
               min: -100, max: 100,
-              grid: { color: 'rgba(0,0,0,.05)' },
+              grid: { color: () => npsEscuro() ? 'rgba(148,163,184,.18)' : 'rgba(0,0,0,.05)' },
               ticks: { font: { size:11, family:'Inter' } }
             },
-            y: { ticks: { font: { size:11, family:'Inter' }, color:'#334155' } }
+            y: { ticks: { font: { size:11, family:'Inter' }, color: () => npsEscuro() ? '#cbd5e1' : '#334155' } }
           }
         }
       });

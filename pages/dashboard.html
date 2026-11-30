@@ -1,3 +1,4 @@
+<!-- VERSION: v11.0 | dashboard.html | 29/11/2026 | Aparência: modo escuro e cor salva no usuário. -->
 <!-- VERSION: v10.6 | dashboard.html | 29/11/2026 | Fechamentos: só desenha com a aba aberta; filtro com todos os meses registrados; aviso de "sem pagamento" conta apenas dinheiro. -->
 <!-- VERSION: v8.3 | dashboard.html | 28/11/2026 | Botão "Nova agenda" no topo: abre o Cronograma no painel e a janela para lançar os dias que o médico passou (cronograma.html v3.1). -->
 <!-- VERSION: v8.2 | dashboard.html | 28/11/2026 | Visual: avatar no topo, ícones dos indicadores do "Hoje" em caixas coloridas e barra lateral flutuante no computador. Já fazem parte deste arquivo: v7.6 (Confirmação no menu do Cronograma) e v8.1 (camada visual e seletor de cor). -->
@@ -14,7 +15,7 @@
 <!-- VERSION: v5.1 | dashboard.html | 03/10/2026 | Hoje blindado (try/catch + fallback para Produção), badges em Hoje / NF em Lote / Fechamentos (somem se a leitura falhar), sidebar com atalhos externos NPS / Cadastros / Admin. Só adições. --><!-- VERSION: v5.0 | dashboard.html | 03/10/2026 | Nova página "Hoje" (landing): alertas (NF pendente / fechamentos sem pagamento), KPIs de ontem, gráfico de 7 dias, top produtores, últimas atividades e ações rápidas. Sidebar: item solo "Hoje" (com badge de pendências) + Operação/Análises/Gestão. Só adições — nenhuma função/ID existente alterado. --><!-- VERSION: v4.7 | dashboard.html | 03/10/2026 | Organização: menu lateral agrupado em Operação/Análises/Gestão e abas duplicadas do topo ocultas (sem mudança de lógica). Histórico: v4.6 | 01/10/2026 | Aba "🗓️ NF do Dia" ganha: botão "👥 Colaboradores" que expande e mostra o lote de cada colaborador que fechou caixa naquele dia (quantas Consultas/Exames/sem descrição cada um lançou); e "🗂️ Gerar lote Consulta" / "🩺 Gerar lote Exame" que baixam direto o .xlsx daquele dia já separado por tipo (aba "Modelo Importação" no formato de importação da Sinaxys), sem precisar passar pelo fluxo manual de "Gerar Planilha" — linha com CPF/nome/valor faltando entra também, mas listada numa 2ª aba "Pendências (não importar)" com o motivo, pra não travar a importação das demais. --><!-- VERSION: v4.5 | dashboard.html | 28/09/2026 | ViaCEP estava com ERR_CONNECTION_TIMED_OUT constante (bloqueio na rede, não instabilidade pontual) — nflFetchViaCep inverte a ordem: tenta BrasilAPI primeiro (timeout 3s) e só recorre ao ViaCEP se ela falhar. Corta o excesso de erros no console durante o Gerar Planilha das datas retroativas. --><!-- VERSION: v4.4 | dashboard.html | 28/09/2026 | nflFetchViaCep (usado em Gerar Planilha pras datas retroativas) agora dispara ViaCEP e BrasilAPI em paralelo (timeout 4s cada) e usa a que responder primeiro — mesmo problema do ViaCEP travando (ERR_CONNECTION_TIMED_OUT) que foi corrigido no Caixa. --><!-- VERSION: v4.3 | dashboard.html | 24/09/2026 | Nova aba "🗓️ NF do Dia" dentro de NF em Lote: lista todas as datas salvas pelo Caixa (nf_dia_relatorios), separando pendente/processada, com botão para levar direto pro fluxo de Gerar Planilha e botão para marcar como processada — pensada pros lotes NOVOS a partir de agora, enquanto o Gerar Planilha normal continua sendo usado pras datas retroativas. -->
 <!-- v4.2: Gerar Planilha ganha o botão "Puxar do Caixa" que traz direto do Firebase o que os colaboradores preencheram em "Preencher NF do Dia" no fechamento de Caixa daquele dia (nf_dia_relatorios/{data}/{uid}), agregando todos os colaboradores que fecharam caixa na data, sem depender de planilha/Excel -->
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-pagina="dashboard">
 <head>
   <link rel="icon" href="../assets/favicon.png" type="image/png">
   <meta charset="UTF-8">
@@ -30,6 +31,10 @@
   <!-- ═══════════ NF EM LOTE — estilos nativos com tokens do dashboard ═══════════ -->
   <link rel="stylesheet" href="../css/pages/dashboard-2.css?v=10.6">
   <link rel="stylesheet" href="../css/portal-interaction.css?v=10.6" media="screen">
+  <!-- [v11.0] Cor escolhida e modo escuro (só tela) -->
+  <link rel="stylesheet" href="../css/portal-cores.css?v=11.0" media="screen">
+  <script src="../js/portal-cor.js?v=11.0"></script>
+  <script src="../js/portal-tema.js?v=11.0"></script>
 </head>
 <body>
   <div id="toastBox"></div>
@@ -56,14 +61,19 @@
 <!-- [v8.1] Seletor de cor do sistema -->
 <div class="theme-picker" id="themePicker">
   <button class="theme-btn" id="themeBtn" type="button"
-          title="Mudar cor" aria-label="Mudar cor do sistema">
+          title="Cor e modo escuro" aria-label="Cor e modo escuro">
     <i class="fas fa-palette"></i>
   </button>
   <div class="theme-popover" id="themePopover">
-    <div class="theme-title"><i class="fas fa-palette"></i> Cor do sistema</div>
-    <div class="theme-sub">Escolha a sua favorita. Fica salva neste navegador.</div>
+    <div class="theme-title"><i class="fas fa-palette"></i> Aparência</div>
+    <div class="theme-sub">Escolha a sua favorita. Fica salva no seu usuário.</div>
     <div class="theme-grid" id="themeGrid"></div>
     <div class="theme-labels" id="themeLabels"></div>
+    <!-- [v11.0] claro / escuro -->
+    <div class="ap-modos">
+      <button type="button" class="ap-modo" data-ap-modo="claro"><i class="fas fa-sun"></i> Claro</button>
+      <button type="button" class="ap-modo" data-ap-modo="escuro"><i class="fas fa-moon"></i> Escuro</button>
+    </div>
     <div class="theme-foot"><i class="fas fa-circle-info"></i>
       Só muda o visual. Cores de status (verde/azul/amarelo/vermelho) não trocam.</div>
   </div>
@@ -2565,6 +2575,19 @@
         ).join('');
     };
 
+    // [v11.0] Cor e modo escuro: operacao/{uid}/preferencias (cada um lê e grava só o próprio).
+    async function ligarAparencia(uid) {
+      if (!window.portalAparencia) return;
+      const caminho = ref(_db, 'operacao/' + uid + '/preferencias');
+      let salvas = null;
+      try { salvas = (await get(caminho)).val(); }
+      catch (e) { console.warn('[aparencia] leitura', e); }
+      window.portalAparencia.entrar(uid, salvas, p => set(caminho, { cor: p.cor, modo: p.modo, atualizadoEm: Date.now() }).catch(e => {
+        console.warn('[aparencia] gravação', e);
+        if (window.toast) window.toast('Não foi possível salvar no seu usuário. A escolha vale só neste computador.', 'error');
+      }));
+    }
+
     onAuthStateChanged(_auth, async user => {
       if (!user) { voltarAoLogin(); return; }
       try {
@@ -2573,6 +2596,7 @@
         const isAdmin  = !!perms.admin;
         window._hojeUid = user.uid;
         if (!isAdmin) { irPara('../login.html'); return; }
+        ligarAparencia(user.uid); // [v11.0] cor e modo escuro do usuário
       } catch(e) {
         irPara('../login.html'); return;
       }
@@ -8286,7 +8310,7 @@
       sw.dataset.theme = k;
       sw.title = t.label;
       sw.style.background = t.grad;
-      sw.addEventListener('click', function(){ apply(k); });
+      sw.addEventListener('click', function(){ if (window.portalAparencia) window.portalAparencia.escolher({ cor: k }); apply(k); }); // [v11.0] salva no usuário
       grid.appendChild(sw);
       var lb = document.createElement('span');
       lb.dataset.label = k;
@@ -8322,6 +8346,7 @@
   });
 
   build();
+  window.addEventListener('portal:aparencia', function(e){ apply(e.detail.cor); }); // [v11.0] cor vinda do usuário ou de outra aba
   var saved = 'azul';
   try { saved = localStorage.getItem(KEY) || 'azul'; } catch(e){}
   if (!THEMES[saved]) saved = 'azul';
