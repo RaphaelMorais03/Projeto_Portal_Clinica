@@ -94,29 +94,6 @@
     #cardOrcamentos .pc-icon{background:#b45309 !important;}
     #cardContratos .pc-icon{background:#0A1F44 !important;}
 
-    /* ── BOTÃO NOVIDADES ── */
-    .novidades-fab{position:fixed;bottom:24px;right:24px;z-index:1000;}
-    .novidades-btn{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#0A1F44,#122b5e);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:20px;color:white;box-shadow:0 6px 24px rgba(10,31,68,.35);transition:all .2s;position:relative;}
-    .novidades-btn:hover{transform:scale(1.1);box-shadow:0 8px 32px rgba(10,31,68,.45);}
-    .novidades-dot{position:absolute;top:4px;right:4px;width:14px;height:14px;background:#C62828;border-radius:50%;border:2.5px solid white;animation:pulse-dot 1.8s ease-in-out infinite;}
-    @keyframes pulse-dot{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.3);opacity:.8;}}
-    .novidades-panel{position:fixed;bottom:88px;right:24px;width:340px;max-height:480px;background:white;border-radius:18px;box-shadow:0 16px 56px rgba(10,31,68,.22);border:1.5px solid #e2e8f0;z-index:1000;overflow:hidden;flex-direction:column;display:none;}
-    .novidades-panel.aberto{display:flex;}
-    .nov-head{padding:16px 18px 12px;border-bottom:1.5px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
-    .nov-head-title{font-size:14px;font-weight:800;color:#0A1F44;display:flex;align-items:center;gap:8px;}
-    .nov-head-title i{color:#C62828;}
-    .nov-close{background:#f1f5f9;border:none;border-radius:50%;width:28px;height:28px;cursor:pointer;color:#64748b;font-size:13px;display:flex;align-items:center;justify-content:center;transition:all .15s;}
-    .nov-close:hover{background:#e2e8f0;color:#0A1F44;}
-    .nov-lista{overflow-y:auto;flex:1;padding:8px 0;}
-    .nov-lista::-webkit-scrollbar{width:4px;}
-    .nov-lista::-webkit-scrollbar-thumb{background:#e2e8f0;border-radius:4px;}
-    .nov-item{padding:12px 18px;border-bottom:1px solid #f8fafc;}
-    .nov-item:last-child{border-bottom:none;}
-    .nov-item-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
-    .nov-modulo{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:2px 8px;border-radius:8px;}
-    .nov-data{font-size:10px;color:#94a3b8;font-weight:600;}
-    .nov-desc{font-size:12px;color:#475569;line-height:1.5;}
-    .nov-rodape{padding:10px 18px;border-top:1.5px solid #f1f5f9;font-size:11px;color:#94a3b8;text-align:center;flex-shrink:0;}
 
     /* ── [v1.8] Home: topo executivo + vitrine do cronograma compacta (prefixo hc*) ── */
     .hc-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;}
