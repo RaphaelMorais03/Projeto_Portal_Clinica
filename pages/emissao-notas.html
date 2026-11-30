@@ -1,3 +1,4 @@
+<!-- VERSION: v1.6 | emissao-notas.html | 30/11/2026 | feat: botao "Puxar mes ou periodo": le as abas dos dias do intervalo e traz SO as linhas com a coluna NOTA FISCAL em branco. Cada linha leva a propria data (sem data, a da aba) e o download segue dividido em arquivos de ate 500 linhas por categoria, com o periodo no nome. Aba sem a coluna NOTA FISCAL, aba repetida no mesmo dia, nome fora do padrao ou falha de leitura ficam de fora e sao avisadas. O botao do dia nao mudou. -->
 <!-- VERSION: v1.4 | emissao-notas.html | 24/11/2026 | feat: botao de olhinho em cada lote (Consultas/Exames/Odontologia) abre a lista de pacientes daquele lote para conferir antes de baixar - com total, nome do arquivo e remover/adicionar paciente. Remover marca r.fora e tira da contagem, do .xlsx e das pendencias, sem perder o paciente (da pra voltar). Adicionar traz de volta quem foi removido ou puxa um paciente pronto que caiu no lote errado (troca o tipo e reescreve a Descricao do Procedimento). Pendentes continuam so no "Resolver". -->
 <!-- VERSION: v1.3 | emissao-notas.html | 24/11/2026 | fix: o CEP ia pro .xlsx com o valor cru da planilha. Quando o Excel/Sheets comia o zero a esquerda (02968-090 -> 2968-090), nflNormCEPDigits consertava o numero so para a CONSULTA e a VALIDACAO - o r.v['CEP'] continuava torto e era ele que entrava no arquivo, entao o endereco vinha certo mas o Sinaxys recusava a linha com "CEP invalido (deve ter 8 digitos numericos)". Agora finalizarRegistro grava o CEP normalizado (nflFmtCEP, nova) e a validacao tambem olha os digitos brutos, pegando CEP com 9+ digitos que antes passava batido. -->
 <!-- VERSION: v1.1 | emissao-notas.html | 03/11/2026 | [v1.1] CPF repetido com nomes diferentes (tomador terceiro, ex.: nota no CPF da mãe de paciente menor) não trava mais o paciente (chave NFE_BLOQUEIA_CPF_DUPLICADO=false). Paciente sem endereço utilizável (Logradouro/Bairro em branco após consulta de CEP) entra com o endereço padrão da clínica: CEP 02939-000, nº 367, Av. Doutor Felipe Pinel (chave NFE_USA_END_PADRAO); não troca o endereço se a consulta de CEP do paciente falhou; avisado na caixa de avisos. -->
@@ -14,7 +15,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="../js/firebase-config.js?v=10.6"></script>
 <script src="../js/shared-utils.js?v=10.6"></script>
-<link rel="stylesheet" href="../css/pages/emissao-notas-1.css?v=10.6">
+<link rel="stylesheet" href="../css/pages/emissao-notas-1.css?v=11.3">
   <link rel="stylesheet" href="../css/portal-interaction.css?v=10.6" media="screen">
   <!-- [v10.0] Visual do Dashboard (só tela) e cor do tema -->
   <link rel="stylesheet" href="../css/portal-visual.css?v=11.0" media="screen">
@@ -65,6 +66,8 @@
           <div class="txt">Buscar e preparar lote<div class="sub">Um clique — eu faço o resto</div></div>
           <i class="fas fa-arrow-right" style="opacity:.5;"></i>
         </button>
+        <!-- [v1.6] mês ou período: só linhas com NOTA FISCAL em branco -->
+        <button class="btn-sec" type="button" id="btnPeriodo" style="margin-top:10px;" onclick="NFE.abrirPeriodo()"><i class="fas fa-calendar-days"></i> Puxar mês ou período (notas em branco)</button>
         <div class="fallback" id="fallbackBox" style="display:none;">
           <label class="btn-sec"><input type="file" accept=".csv,.xlsx,.xls" style="display:none;" onchange="NFE.arquivoAba(this)"><i class="fas fa-paperclip"></i> Ou anexe a aba do dia (.csv / .xlsx)</label>
         </div>
@@ -125,6 +128,12 @@
           <button type="button" onclick="NFE.abrirFix()">Resolver</button>
         </div>
         <div style="margin-bottom:14px;" id="pendExtra"><button class="btn-sec" type="button" style="font-size:12px;padding:9px 14px;" onclick="NFE.baixarPendentes()"><i class="fas fa-download"></i> Baixar incompletos (.xlsx)</button></div>
+
+        <!-- [v1.6] resumo do período -->
+        <div id="perBox" style="display:none;">
+          <div class="msg info" style="display:block;">Depois de emitir, grave o N° NF na planilha pela aba Retorno (um dia por vez) antes de puxar o período de novo. A planilha publicada pode levar alguns minutos para atualizar.</div>
+          <details class="det"><summary>Dias lidos no período</summary><table class="tbl"><tbody id="perList"></tbody></table></details>
+        </div>
 
         <details class="det" id="avisosBox" style="display:none;"><summary>Avisos automáticos do lote</summary><ul id="avisosList"></ul></details>
 
@@ -233,6 +242,26 @@
       <div class="bi"><i class="fas fa-download"></i></div>
       <div class="txt">Baixar este lote<div class="sub" id="loteBaixarSub">—</div></div>
       <i class="fas fa-arrow-right" style="opacity:.5;"></i>
+    </button>
+  </div>
+</div>
+
+<!-- ═══════ MODAL: MÊS OU PERÍODO  [v1.6] ═══════ -->
+<div class="mdl-bg" id="perMdl" onclick="if(event.target===this)NFE.fecharPeriodo()">
+  <div class="mdl">
+    <div class="mdl-h"><h3><i class="fas fa-calendar-days" style="color:var(--teal);margin-right:8px;"></i>Puxar mês ou período</h3><button class="mdl-x" type="button" onclick="NFE.fecharPeriodo()"><i class="fas fa-times"></i></button></div>
+    <div class="mdl-s">Leio as abas dos dias escolhidos e trago só as linhas com a coluna <b>NOTA FISCAL em branco</b>.</div>
+    <div class="cfg-f">
+      <label for="perMes">Mês inteiro</label>
+      <input id="perMes" type="month" onchange="NFE.mesPeriodo()">
+      <label for="perDe">De</label>
+      <input id="perDe" type="date" onchange="document.getElementById('perMes').value=''">
+      <label for="perAte">Até</label>
+      <input id="perAte" type="date" onchange="document.getElementById('perMes').value=''">
+    </div>
+    <button class="btn-go" type="button" style="margin-top:16px;" onclick="NFE.buscarPeriodo()">
+      <div class="bi"><i class="fas fa-bolt"></i></div>
+      <div class="txt">Buscar notas em branco<div class="sub">Até 500 linhas por arquivo em cada categoria</div></div>
     </button>
   </div>
 </div>
@@ -657,7 +686,7 @@ var NFE = (function () {
   function ehEmail(s) { return /@/.test(String(s || '')); }
 
   /* ─────────── estado ─────────── */
-  var S = { iso: '', rows: [], ops: [], opFb: null, lote: null, cmp: null, abas: null, ignoradas: 0, rotulo: '', sheetRows: null };
+  var S = { iso: '', rows: [], ops: [], opFb: null, lote: null, cmp: null, abas: null, ignoradas: 0, rotulo: '', sheetRows: null, periodo: null /* [v1.6] */ };
 
   /* ─────────── mensagens e estados de tela ─────────── */
   function msg(id, texto, tipo) {
@@ -701,6 +730,7 @@ var NFE = (function () {
     var key = layoutDe(iso), chip = $('layoutChip');
     if (key) { chip.className = 'chip ' + key; chip.innerHTML = '<span class="d"></span> ' + E(LAYOUTS[key].nome); }
     else { chip.className = 'chip'; chip.innerHTML = '<span class="d"></span> Escolha uma data'; }
+    S.periodo = null; fecharPeriodo();   // [v1.6]
     var br = BR(iso);
     ['heroData', 'procDia', 'retData', 'feitoData'].forEach(function (id) { var e = $(id); if (e) e.textContent = (id === 'procDia' && key) ? br + ' · ' + LAYOUTS[key].nome : br; });
     S.sheetRows = null; S.lote = null; S.cmp = null;
@@ -738,6 +768,10 @@ var NFE = (function () {
     var vars = new Set(nflIsoParaVariacoesAba(iso).map(nflNormNomeAba));
     var aba = abas.filter(function (a) { return vars.has(nflNormNomeAba(a.nome)); })[0];
     if (!aba) return null;
+    return lerCsvDaAba(aba);
+  }
+  /* [v1.6] baixa uma aba já localizada */
+  async function lerCsvDaAba(aba) {
     var csvBase = SHEET_PUBHTML.replace(/pubhtml.*$/, 'pub?output=csv');
     var r2 = await nflFetchComTimeout(csvBase + '&gid=' + aba.gid, 15000);
     if (!r2.ok) throw new Error('HTTP ' + r2.status + ' ao baixar a aba "' + aba.nome + '"');
@@ -934,8 +968,19 @@ var NFE = (function () {
     { id: 'operador', lbl: 'Identificando tipo (Consulta/Exame/Odonto)' },
     { id: 'cep', lbl: 'Buscando CEP dos pacientes' }
   ];
-  function montarPassos() {
-    $('procList').innerHTML = PASSOS.map(function (p) {
+  /* [v1.6] passos da busca por período */
+  var PASSOS_PERIODO = [
+    { id: 'buscar', lbl: 'Lendo as abas do período' },
+    { id: 'operador', lbl: 'Identificando tipo (Consulta/Exame/Odonto)' },
+    { id: 'cep', lbl: 'Buscando CEP dos pacientes' }
+  ];
+  /* [v1.6] volta o modo "um dia" (o período não pode sobrar no lote seguinte) */
+  function modoDia(iso) {
+    var key = layoutDe(iso);
+    S.periodo = null; $('procDia').textContent = BR(iso) + (key ? ' · ' + LAYOUTS[key].nome : '');
+  }
+  function montarPassos(lista) {
+    $('procList').innerHTML = (lista || PASSOS).map(function (p) {
       return '<div class="proc" id="proc-' + p.id + '"><div class="st wait"><i class="fas fa-circle" style="font-size:6px;"></i></div>'
         + '<div class="lbl">' + E(p.lbl) + '</div><div class="val"></div></div>';
     }).join('');
@@ -954,7 +999,7 @@ var NFE = (function () {
 
   async function preparar() {
     var iso = diaAtivo(); if (!iso) { toast('Escolha o dia no topo.', 'error'); return; }
-    msg('eMsg', ''); showState('e-processando'); montarPassos(); passo('buscar', 'run');
+    modoDia(iso); msg('eMsg', ''); showState('e-processando'); montarPassos(); passo('buscar', 'run');
     var lido;
     try { lido = await lerAbaDoDia(iso); }
     catch (e) { falhaEmitir('Não consegui ler a planilha: ' + (e && e.message ? e.message : e) + '. Você pode anexar a aba do dia (.csv/.xlsx) abaixo.'); return; }
@@ -966,7 +1011,7 @@ var NFE = (function () {
   async function arquivoAba(input) {
     var f = input.files && input.files[0]; input.value = ''; if (!f) return;
     var iso = diaAtivo(); if (!iso) { toast('Escolha o dia no topo.', 'error'); return; }
-    msg('eMsg', ''); showState('e-processando'); montarPassos(); passo('buscar', 'run');
+    modoDia(iso); msg('eMsg', ''); showState('e-processando'); montarPassos(); passo('buscar', 'run');
     try {
       var wb = await lerArquivoXlsx(f), nome = wb.SheetNames[0];
       wb.SheetNames.forEach(function (sn) { var a = abaParaIso(sn, null, null); if (a && a.iso === iso) nome = sn; });
@@ -994,6 +1039,11 @@ var NFE = (function () {
     var mont = montarRegistros(rows, m, iso, null);
     S.rows = mont.rows; S.ignoradas = mont.ignoradas;
     if (!S.rows.length) { falhaEmitir('A aba não tem pacientes (linhas com nome ou CPF) abaixo do cabeçalho.'); return; }
+    await concluirLote(avisoLayout);
+  }
+
+  /* [v1.6] parte comum ao lote do dia e ao do período: operador → CEP → tela pronta */
+  async function concluirLote(aviso) {
     /* operadores sem tipo conhecido (ignora e-mails digitados por engano na coluna) */
     var vistos = {}; S.ops = [];
     S.rows.forEach(function (r) {
@@ -1008,11 +1058,134 @@ var NFE = (function () {
     avaliarTodos(S.rows);
     passo('cep', 'done', 'via BrasilAPI/ViaCEP');
     await tick(250);
-    if (avisoLayout) msg('eMsg', avisoLayout, 'warn');
+    if (aviso) msg('eMsg', aviso, 'warn');
     renderPronto();
     showState('e-pronto');
     var p = prontos().length, q = pendentes().length;
     toast('Lote preparado — ' + p + ' pronto(s)' + (q ? ', ' + q + ' pendência(s)' : ''), q ? 'info' : 'success');
+  }
+
+  /* ─────────── [v1.6] MÊS OU PERÍODO: só linhas com NOTA FISCAL em branco ─────────── */
+  var PERIODO_MAX_DIAS = 366;
+  /* colunas de número da nota no cabeçalho (pode haver mais de uma: preenchida em qualquer delas = já emitida) */
+  function colunasNf(header) {
+    var cols = [];
+    (header || []).forEach(function (h, i) {
+      if (/^((n|no|num|numero)( da| de)? )?(nf|nfe|nf e|nota fiscal)$/.test(nflNormTxt(h))) cols.push(i);
+    });
+    return cols;
+  }
+  /* abas do intervalo, com os mesmos formatos de nome aceitos no lote do dia */
+  function abasDoPeriodo(abas, de, ate) {
+    var porNome = Object.create(null);
+    for (var t = Date.parse(de + 'T00:00:00Z'), fim = Date.parse(ate + 'T00:00:00Z'); t <= fim; t += 86400000) {
+      var iso = new Date(t).toISOString().slice(0, 10);
+      nflIsoParaVariacoesAba(iso).forEach(function (v) { porNome[nflNormNomeAba(v)] = iso; });
+    }
+    var porDia = {}, fora = [];
+    abas.forEach(function (a) {
+      var dia = porNome[nflNormNomeAba(a.nome)];
+      if (dia) { (porDia[dia] = porDia[dia] || []).push(a); return; }
+      var r = abaParaIso(a.nome, de, ate);
+      if (r && r.iso && r.iso >= de && r.iso <= ate) fora.push(a.nome);
+    });
+    var dias = Object.keys(porDia).sort();
+    return {
+      ler: dias.filter(function (d) { return porDia[d].length === 1; }).map(function (d) { return { iso: d, aba: porDia[d][0] }; }),
+      repetidas: dias.filter(function (d) { return porDia[d].length > 1; }),
+      fora: fora
+    };
+  }
+  function chaveNota(cpf, valor, dataBr) {
+    var d = nflOnlyDigits(cpf), n = nflPreencherToFloat(valor);
+    return (d && n !== null) ? d + '|' + Math.round(n * 100) + '|' + dataBr : '';
+  }
+
+  function abrirPeriodo() {
+    if (!$('perDe').value || !$('perAte').value) { $('perMes').value = (diaAtivo() || ontemISO()).slice(0, 7); mesPeriodo(); }
+    $('perMdl').classList.add('open');
+  }
+  function fecharPeriodo() { $('perMdl').classList.remove('open'); }
+  function mesPeriodo() {
+    var m = /^(\d{4})-(\d{2})$/.exec($('perMes').value || ''); if (!m) return;
+    $('perDe').value = m[0] + '-01';
+    $('perAte').value = m[0] + '-' + p2(new Date(Date.UTC(+m[1], +m[2], 0)).getUTCDate());
+  }
+
+  async function buscarPeriodo() {
+    var de = $('perDe').value, ate = $('perAte').value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(de || '') || !/^\d{4}-\d{2}-\d{2}$/.test(ate || '')) { toast('Escolha o mês ou as duas datas.', 'error'); return; }
+    if (ate < de) { var troca = de; de = ate; ate = troca; $('perDe').value = de; $('perAte').value = ate; }
+    if ((Date.parse(ate) - Date.parse(de)) / 86400000 >= PERIODO_MAX_DIAS) { toast('Escolha um período de até 1 ano.', 'error'); return; }
+    var rotulo = BR(de) + ' a ' + BR(ate);
+    function voltar(texto, tipo) { S.periodo = null; showState('e-vazio'); msg('eMsg', texto, tipo || 'err'); }
+
+    fecharPeriodo(); msg('eMsg', ''); $('fallbackBox').style.display = 'none';
+    S.periodo = null; S.rows = []; S.ops = []; S.sheetRows = null; S.rotulo = ''; S.ignoradas = 0;   /* sheetRows nulo: o Retorno relê a aba do dia */
+    $('procDia').textContent = rotulo;
+    showState('e-processando'); montarPassos(PASSOS_PERIODO); passo('buscar', 'run');
+    try {
+      S.abas = null;   /* relista: pode haver aba criada depois da última leitura */
+      var sel = abasDoPeriodo(await listarAbas(), de, ate), lidas = [], i = 0, feitas = 0;
+      var worker = async function () {
+        while (i < sel.ler.length) {
+          var n = i++;
+          try { lidas[n] = (await lerCsvDaAba(sel.ler[n].aba)).rows; } catch (e) { lidas[n] = null; console.warn('[v1.6] aba', sel.ler[n].aba.nome, e && e.message); }
+          passo('buscar', 'run', (++feitas) + '/' + sel.ler.length);
+        }
+      };
+      await Promise.all([worker(), worker(), worker()]);
+      await carregarOperadoresFb();
+
+      var falhou = [], semCab = [], semNf = [], dias = [], comNf = 0, emitidas = {}, vistas = {};
+      sel.ler.forEach(function (s, n) {
+        var rows = lidas[n];
+        if (!rows) { falhou.push(BR(s.iso)); return; }
+        var m = mapearPlanilha(rows);
+        if (!m || m.idx.cpf === undefined || m.idx.valor === undefined || m.idx.paciente === undefined) { semCab.push(s.aba.nome); return; }
+        var cols = colunasNf(rows[m.hi]);
+        if (!cols.length) { semNf.push(s.aba.nome); return; }   /* sem a coluna não dá para saber o que já foi emitido */
+        var brancas = [], com = 0, cell = function (row, k) { return m.idx[k] === undefined ? '' : (row[m.idx[k]] || ''); };
+        rows.slice(m.hi + 1).forEach(function (row) {
+          if (!cols.some(function (c) { return String(row[c] == null ? '' : row[c]).trim() !== ''; })) { brancas.push(row); return; }
+          if (!nflOnlyDigits(cell(row, 'cpf')) && !cell(row, 'paciente')) return;
+          com++;
+          var k = chaveNota(cell(row, 'cpf'), cell(row, 'valor'), BR(parseDataCell(cell(row, 'data')) || s.iso));
+          if (k) emitidas[k] = s.aba.nome;
+        });
+        var mont = montarRegistros(rows.slice(0, m.hi + 1).concat(brancas), m, s.iso, null);
+        mont.rows.forEach(function (r) { r.aba = s.aba.nome; });
+        S.rows = S.rows.concat(mont.rows); S.ignoradas += mont.ignoradas; comNf += com;
+        dias.push({ iso: s.iso, branco: mont.rows.length, com: com });
+      });
+      /* possíveis repetições: confere com as já emitidas e entre abas diferentes */
+      S.rows.forEach(function (r) {
+        var k = chaveNota(r.v['CPF'], r.v['Valor'], r.v['Data de Consulta']); if (!k) return;
+        if (emitidas[k]) r.repetida = 'mesmo CPF, valor e data de uma linha que já tem nota (aba ' + emitidas[k] + '), confira antes de emitir';
+        else if (vistas[k] && vistas[k] !== r.aba) r.repetida = 'mesmo CPF, valor e data nas abas ' + vistas[k] + ' e ' + r.aba + ', confira antes de emitir';
+        if (!vistas[k]) vistas[k] = r.aba;
+      });
+
+      var avisos = [];
+      var lista = function (titulo, itens) { if (itens.length) avisos.push(titulo + ': ' + itens.join(', ') + '.'); };
+      lista('Não consegui ler (esses dias ficaram de fora)', falhou);
+      lista('Aba(s) sem a coluna NOTA FISCAL, não incluídas', semNf);
+      lista('Aba(s) sem as colunas PACIENTE, CPF e VALOR, não incluídas', semCab);
+      lista('Mais de uma aba para o mesmo dia, nenhuma foi lida', sel.repetidas.map(BR));
+      lista('Abas com nome fora do padrão dia/mês/ano, não lidas', sel.fora);
+      lista('Dias sem nenhum número de nota preenchido (confirme que não foram mesmo emitidos)', dias.filter(function (d) { return d.branco && !d.com; }).map(function (d) { return BR(d.iso); }));
+
+      if (!S.rows.length) {
+        voltar(['Nenhuma linha em branco na coluna NOTA FISCAL entre ' + BR(de) + ' e ' + BR(ate) + ' (' + dias.length + ' dia(s) lido(s)).'].concat(avisos).join('\n'), avisos.length ? 'warn' : 'info');
+        return;
+      }
+      S.periodo = { de: de, ate: ate, comNf: comNf, dias: dias };
+      passo('buscar', 'done', dias.length + ' dia(s) · ' + S.rows.length + ' em branco');
+      await concluirLote(avisos.join('\n'));
+    } catch (e) {
+      S.rows = [];
+      voltar('Não consegui puxar o período: ' + (e && e.message ? e.message : e));
+    }
   }
 
   /* [v1.4] r.fora = paciente tirado do lote à mão (pelo olhinho). Fica no S.rows para
@@ -1028,7 +1201,11 @@ var NFE = (function () {
     var fora = removidos();   /* [v1.4] */
     $('prontoS').textContent = nc + ' consultas · ' + ne + ' exames · ' + no + ' odonto · ' + pend.length + ' pendências'
       + (fora.length ? ' · ' + fora.length + ' tirado(s) do lote' : '')
-      + (S.ignoradas ? ' · ' + S.ignoradas + ' linha(s) quebrada(s) ignorada(s)' : '');
+      + (S.ignoradas ? ' · ' + S.ignoradas + ' linha(s) quebrada(s) ignorada(s)' : '')
+      + (S.periodo ? ' · período ' + BR(S.periodo.de) + ' a ' + BR(S.periodo.ate) + ' · ' + S.periodo.comNf + ' linha(s) já com nota ficaram de fora' : '');   /* [v1.6] */
+    $('perBox').style.display = S.periodo ? '' : 'none';
+    $('perList').innerHTML = S.periodo ? '<tr><td><b>Dia</b></td><td><b>Em branco</b></td><td><b>Já com nota</b></td></tr>'
+      + S.periodo.dias.map(function (d) { return '<tr><td>' + E(BR(d.iso)) + '</td><td>' + d.branco + '</td><td>' + d.com + '</td></tr>'; }).join('') : '';
     $('nCons').textContent = nc; $('nExa').textContent = ne; $('nOdo').textContent = no;
     var pb = $('pendBox');
     if (pend.length) {
@@ -1037,7 +1214,8 @@ var NFE = (function () {
     } else pb.style.display = 'none';
     $('pendExtra').style.display = pend.length ? '' : 'none';
     /* avisos automáticos (ajustes feitos pela regra Sinaxys) */
-    var av = []; S.rows.forEach(function (r) { if (r.valorAdivinhado) av.push((r.v['Paciente'] || '?') + ': valor interpretado como R$ ' + r.v['Valor'] + ' (sem ponto decimal no original)'); });
+    var av = []; S.rows.forEach(function (r) { if (r.repetida) av.push((r.v['Paciente'] || '?') + ': ' + r.repetida); });   /* [v1.6] primeiro, para não cair no corte */
+    S.rows.forEach(function (r) { if (r.valorAdivinhado) av.push((r.v['Paciente'] || '?') + ': valor interpretado como R$ ' + r.v['Valor'] + ' (sem ponto decimal no original)'); });
     /* [v1.1] avisa quem entrou com o endereço padrão da clínica (e o que havia antes), para conferência */
     S.rows.forEach(function (r) { if (r.endPadrao) av.push((r.v['Paciente'] || '?') + ': endereço incompleto' + (r.endAntes ? ' (' + r.endAntes + ')' : '') + ' → usado o endereço padrão da clínica (CEP ' + NFE_END_PADRAO.CEP + ', nº ' + NFE_END_PADRAO.Numero + ')'); });
     var ab = $('avisosBox');
@@ -1142,7 +1320,7 @@ var NFE = (function () {
 
   function loteLinha(r, modo) {
     var i = S.rows.indexOf(r), v = r.v;
-    var sub = (v['CPF'] || 'sem CPF') + (v['Bairro'] ? ' · ' + v['Bairro'] : '');
+    var sub = (S.periodo ? v['Data de Consulta'] + ' · ' : '') /* [v1.6] */ + (v['CPF'] || 'sem CPF') + (v['Bairro'] ? ' · ' + v['Bairro'] : '');
     /* só a exibição vira vírgula; o v['Valor'] guardado continua no formato do Sinaxys (40.00) */
     var vn = nflPreencherToFloat(v['Valor']);
     var vtxt = (vn === null) ? (v['Valor'] || '—') : vn.toFixed(2).replace('.', ',');
@@ -1167,8 +1345,8 @@ var NFE = (function () {
     var total = dentro.reduce(function (s, r) { return s + (nflPreencherToFloat(r.v['Valor']) || 0); }, 0);
     $('loteTit').textContent = 'Lote de ' + (tipo === 'Odonto' ? 'Odontologia' : tipo === 'Consulta' ? 'Consultas' : 'Exames');
     $('loteSub').textContent = dentro.length + ' paciente(s) · R$ ' + total.toFixed(2).replace('.', ',')
-      + ' · arquivo ' + nomeArquivo(prefDe(tipo), diaAtivo());
-    $('loteBaixarSub').textContent = dentro.length + ' paciente(s) em ' + nomeArquivo(prefDe(tipo), diaAtivo());
+      + ' · arquivo ' + nomeLote(prefDe(tipo));
+    $('loteBaixarSub').textContent = dentro.length + ' paciente(s) em ' + nomeLote(prefDe(tipo));
 
     var h = '<div class="lt-sec">No lote (' + dentro.length + ')</div>';
     h += dentro.length ? dentro.map(function (r) { return loteLinha(r, 'dentro'); }).join('')
@@ -1205,6 +1383,12 @@ var NFE = (function () {
   function baixarDoLote() { var t = loteAberto; fecharLote(); if (t) baixar(t); }
 
   /* ─── download ─── */
+  /* [v1.6] no período, o nome do arquivo leva as duas datas */
+  function nomeLote(pref, suf) {
+    if (!S.periodo) return nomeArquivo(pref, diaAtivo(), suf);
+    var d = function (iso) { return iso.split('-').reverse().join('_'); };
+    return pref + '_' + d(S.periodo.de) + '_a_' + d(S.periodo.ate) + (suf || '') + '.xlsx';
+  }
   function wbDe(rows) {
     var aoa = [NFL_HEADERS].concat(rows.map(function (r) { return NFL_HEADERS.map(function (h) { return r.v[h] == null ? '' : r.v[h]; }); }));
     var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Modelo Importação'); return wb;
@@ -1212,12 +1396,12 @@ var NFE = (function () {
   function baixar(tipo) {
     var rows = prontos().filter(function (r) { return r.tipo === tipo; });
     if (!rows.length) { toast('Nenhum paciente pronto em ' + tipo + '.', 'error'); return; }
-    var pref = prefDe(tipo), iso = diaAtivo(); /* [v1.2] · [v1.4] prefixo foi pra prefDe(), usado também no olhinho */
+    var pref = prefDe(tipo); /* [v1.2] · [v1.4] prefixo foi pra prefDe(), usado também no olhinho */
     for (var i = 0; i < rows.length; i += NFL_MAX_LOTE) {
       var suf = rows.length > NFL_MAX_LOTE ? '_parte' + (Math.floor(i / NFL_MAX_LOTE) + 1) : '';
-      XLSX.writeFile(wbDe(rows.slice(i, i + NFL_MAX_LOTE)), nomeArquivo(pref, iso, suf));
+      XLSX.writeFile(wbDe(rows.slice(i, i + NFL_MAX_LOTE)), nomeLote(pref, suf));
     }
-    toast(rows.length + ' paciente(s) baixados — ' + nomeArquivo(pref, iso), 'success');
+    toast(rows.length + ' paciente(s) baixados — ' + nomeLote(pref), 'success');
     setTimeout(function () { $('tabPulse').style.display = ''; toast('Quando o Sinaxys devolver, suba o retorno na aba Retorno.', 'info'); }, 900);
   }
   function baixarPendentes() {
@@ -1225,11 +1409,11 @@ var NFE = (function () {
     var wb = wbDe(pend);
     var mot = [['Paciente', 'CPF', 'Motivo']].concat(pend.map(function (r) { return [r.v['Paciente'], r.v['CPF'], r.warns.join('; ')]; }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mot), 'Motivos (não importar)');
-    XLSX.writeFile(wb, nomeArquivo('incompletos', diaAtivo()));
+    XLSX.writeFile(wb, nomeLote('incompletos'));
   }
   function novoLote() {
     if (!confirm('Preparar um novo dia?\n\nO que está na tela será descartado (os .xlsx já baixados continuam no seu computador).')) return;
-    S.rows = []; showState('e-vazio'); msg('eMsg', ''); toast('Escolha outro dia no topo', 'info');
+    S.rows = []; S.periodo = null; /* [v1.6] */ showState('e-vazio'); msg('eMsg', ''); toast('Escolha outro dia no topo', 'info');
   }
 
   /* ─────────── RETORNO ─────────── */
@@ -1417,6 +1601,7 @@ var NFE = (function () {
     document.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Escape') return;
       if ($('loteMdl').classList.contains('open')) { fecharLote(); return; }   /* [v1.4] */
+      if ($('perMdl').classList.contains('open')) { fecharPeriodo(); return; }   /* [v1.6] */
       if ($('fixMdl').classList.contains('open')) { fecharFix(); return; }
       if ($('cfgMdl').classList.contains('open')) { fecharCfg(); return; }
     });
@@ -1426,6 +1611,8 @@ var NFE = (function () {
     iniciar: iniciar, trocarDia: trocarDia, trocarTab: trocarTab, preparar: function () { return executarNoDia(preparar); },
     arquivoAba: function (input) { return executarNoDia(arquivoAba, input); },
     baixar: baixar, baixarPendentes: baixarPendentes, abrirFix: abrirFix, fecharFix: fecharFix, aplicarFix: aplicarFix, novoLote: novoLote,
+    /* [v1.6] mês ou período */
+    abrirPeriodo: abrirPeriodo, fecharPeriodo: fecharPeriodo, mesPeriodo: mesPeriodo, buscarPeriodo: function () { return executarNoDia(buscarPeriodo); },
     /* [v1.4] olhinho do lote */
     abrirLote: abrirLote, fecharLote: fecharLote, tirarDoLote: tirarDoLote, porNoLote: porNoLote, baixarDoLote: baixarDoLote,
     marcarOp: marcarOp, subirRetorno: function (input) { return executarNoDia(subirRetorno, input); },
