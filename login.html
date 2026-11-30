@@ -16,7 +16,7 @@
   <script src="js/firebase-config.js?v=10.6"></script>
   <script src="js/shared-utils.js?v=10.6"></script>
   <script src="js/cron-folha-semana.js?v=10.6"></script><!-- [v2.1] folha semanal impressa -->
-  <link rel="stylesheet" href="css/pages/login-1.css?v=11.0">
+  <link rel="stylesheet" href="css/pages/login-1.css?v=11.1">
   <link rel="stylesheet" href="css/portal-interaction.css?v=10.6" media="screen">
   <!-- [v11.0] Cor escolhida e modo escuro (só tela) -->
   <link rel="stylesheet" href="css/portal-cores.css?v=11.0" media="screen">
@@ -647,7 +647,6 @@
       // [v1.5] cardCronograma não é mais exibido: o cronograma agora aparece direto na tela inicial (vitrine) e a configuração fica no Dashboard (admin)
       // [v10.6] Caixa: admin e quem tem perms.caixa
       if (isAdmin || perms.caixa)      document.getElementById('cardCaixa').style.display      = 'flex';
-      iniciarNovidades();
       if (isAdmin)                     document.getElementById('cardAdmin').style.display      = 'flex';
       if (isAdmin)                     document.getElementById('cardDashboard').style.display  = 'flex';
       if (isAdmin)                     document.getElementById('cardEmissaoNotas').style.display = 'flex'; // [v1.3] só admin
@@ -773,86 +772,10 @@
 
     document.addEventListener('keydown', e => { if (e.key === 'Enter') window.entrar(); });
   
-    // ── CHANGELOG / NOVIDADES ──
-    const CHANGELOG = [
-      { id:'2026-07-14-contratos', data:'14/07/2026', modulo:'Contratos', cor:'#0A1F44', bg:'#eff6ff',
-        desc:'Novo módulo: gerador de contrato de neuropsicologia (com importação do AMEI) e guia de encaminhamento manual.' },
-      { id:'2026-07-14-caixa-recibos', data:'14/07/2026', modulo:'Caixa', cor:'#7c3aed', bg:'#f5f3ff',
-        desc:'Novos recibos: Ressarcimento (devolução ao paciente) e Erro de Sistema (divergência de caixa para o líder).' },
-      { id:'2026-07-14-dashboard-contratos', data:'14/07/2026', modulo:'Dashboard', cor:'#15803d', bg:'#f0fdf4',
-        desc:'Nova aba "Contratos" para controle mensal de repasse da Dra. Lauriana Garcia Pinto.' },
-      { id:'2026-07-07-dashboard-visao', data:'07/07/2026', modulo:'Dashboard', cor:'#15803d', bg:'#f0fdf4',
-        desc:'Nova aba "Visão Geral" com resumo do caixa, NPS, gaveta de exames e comissões do mês.' },
-      { id:'2026-07-07-orcamentos-preparo', data:'07/07/2026', modulo:'Orçamentos', cor:'#b45309', bg:'#fef3c7',
-        desc:'Pop-up de preparo: ao copiar o orçamento, exibe os preparos e pede que copie antes de fechar.' },
-      { id:'2026-06-30-preparos-usg', data:'30/06/2026', modulo:'Orçamentos', cor:'#b45309', bg:'#fef3c7',
-        desc:'Preparos de ultrassom revisados contra o guia oficial (48 tipos). Doppler agora distingue exames com/sem protocolo Luftal.' },
-      { id:'2026-06-30-financeiro-recibo', data:'30/06/2026', modulo:'Financeiro', cor:'#7c3aed', bg:'#f5f3ff',
-        desc:'Recibo: novo modo Manual (descrição livre). Linha de assinatura ajusta ao tamanho do nome do colaborador.' },
-      { id:'2026-06-30-orcamentos-duplic', data:'30/06/2026', modulo:'Orçamentos', cor:'#b45309', bg:'#fef3c7',
-        desc:'Duplicatas removidas: exames com nomes equivalentes (ex: ABDOME TOTAL / US ABDOME TOTAL) agora aparecem como um único card.' },
-    ];
-    const NOV_KEY = 'rclinich_changelog_visto';
-
-    function iniciarNovidades() {
-      const lista = document.getElementById('novidadesLista');
-      if (!lista) return;
-      lista.innerHTML = CHANGELOG.map(item =>
-        '<div class="nov-item">' +
-          '<div class="nov-item-head">' +
-            '<span class="nov-modulo" style="color:'+item.cor+';background:'+item.bg+';">'+item.modulo+'</span>' +
-            '<span class="nov-data">'+item.data+'</span>' +
-          '</div>' +
-          '<div class="nov-desc">'+item.desc+'</div>' +
-        '</div>'
-      ).join('');
-
-      const visto = localStorage.getItem(NOV_KEY);
-      const temNovo = visto !== CHANGELOG[0].id;
-      const fab = document.getElementById('novidadesFab');
-      const dot = document.getElementById('novidadesDot');
-      if (fab) fab.style.display = 'block';
-      if (dot) dot.style.display = temNovo ? 'block' : 'none';
-    }
-
-    const btnNov = document.getElementById('novidadesBtn');
-    const panel  = document.getElementById('novidadesPanel');
-    const btnFch = document.getElementById('novidadesFechar');
-
-    if (btnNov) {
-      btnNov.addEventListener('click', () => {
-        const aberto = panel.classList.toggle('aberto');
-        if (aberto) {
-          localStorage.setItem(NOV_KEY, CHANGELOG[0].id);
-          const dot = document.getElementById('novidadesDot');
-          if (dot) dot.style.display = 'none';
-        }
-      });
-    }
-    if (btnFch) btnFch.addEventListener('click', () => panel.classList.remove('aberto'));
-    document.addEventListener('click', e => {
-      if (panel && btnNov && !panel.contains(e.target) && !btnNov.contains(e.target)) {
-        panel.classList.remove('aberto');
-      }
-    });
+    // [v11.1] botão flutuante "Novidades" removido
 
   </script>
 
-  <!-- BOTÃO NOVIDADES -->
-  <div class="novidades-fab" id="novidadesFab" style="display:none;">
-    <button class="novidades-btn" id="novidadesBtn" title="O que há de novo?">
-      <i class="fas fa-sparkles"></i>
-      <span class="novidades-dot" id="novidadesDot" style="display:none;"></span>
-    </button>
-  </div>
-  <div class="novidades-panel" id="novidadesPanel">
-    <div class="nov-head">
-      <div class="nov-head-title"><i class="fas fa-sparkles"></i> O que há de novo</div>
-      <button class="nov-close" id="novidadesFechar">✕</button>
-    </div>
-    <div class="nov-lista" id="novidadesLista"></div>
-    <div class="nov-rodape">Atualizado em 14/07/2026</div>
-  </div>
 
   <!-- [v1.2] Pesquisa de satisfação: abre automático após o login (config em js/pesquisa-satisfacao.js) -->
   <script type="module" src="js/pesquisa-satisfacao.js?v=10.6"></script>
