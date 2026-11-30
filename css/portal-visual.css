@@ -6,29 +6,7 @@
    amarelo, vermelho) não mudam. Não usar em orcamentos.html.
    =========================================================================== */
 @media screen {
-  :root {
-    --pv-a:#1d4ed8; --pv-h:#1e40af;
-    --pv-grad:linear-gradient(135deg,#1d4ed8,#3b82f6);
-    --pv-tint:rgba(29,78,216,.10);
-    --pv-bg:linear-gradient(135deg,#eff6ff 0%,#f0f9ff 45%,#f0fdfa 100%);
-  }
-  /* Nas cores claras o degradê é mais escuro que no seletor, para o texto branco continuar legível. */
-  :root[data-cor="rosa"] {
-    --pv-a:#7c3aed; --pv-h:#6d28d9; --pv-grad:linear-gradient(135deg,#7c3aed,#db2777);
-    --pv-tint:rgba(139,92,246,.12); --pv-bg:linear-gradient(135deg,#eef2ff 0%,#fdf4ff 50%,#f0fdfa 100%);
-  }
-  :root[data-cor="verde"] {
-    --pv-a:#0f766e; --pv-h:#115e59; --pv-grad:linear-gradient(135deg,#0f766e,#0d8478);
-    --pv-tint:rgba(13,148,136,.12); --pv-bg:linear-gradient(135deg,#f0fdfa 0%,#ecfdf5 50%,#f0fdf4 100%);
-  }
-  :root[data-cor="laranja"] {
-    --pv-a:#c2410c; --pv-h:#9a3412; --pv-grad:linear-gradient(135deg,#c2410c,#cf4a0c);
-    --pv-tint:rgba(234,88,12,.12); --pv-bg:linear-gradient(135deg,#fff7ed 0%,#fef3c7 50%,#fef9c3 100%);
-  }
-  :root[data-cor="roxo"] {
-    --pv-a:#6d28d9; --pv-h:#5b21b6; --pv-grad:linear-gradient(135deg,#5b21b6,#7c3aed);
-    --pv-tint:rgba(109,40,217,.10); --pv-bg:linear-gradient(135deg,#f5f3ff 0%,#ede9fe 50%,#fdf4ff 100%);
-  }
+  /* [v11.0] As variáveis de cada cor ficam em portal-cores.css. */
 
   /* A cor de marca das páginas (azul-marinho) passa a ser a cor do tema. */
   html:root {

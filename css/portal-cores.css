@@ -1,0 +1,73 @@
+/* ===========================================================================
+   portal-cores.css — [v11.0] Cores do tema, seletor de aparência e ajustes do
+   modo escuro. Só tela (a impressão não muda).
+   Deve ser a última folha do <head>. A conversão geral para o modo escuro é
+   feita por ../js/portal-tema.js; aqui ficam as variáveis e os ajustes à mão.
+   Cores de estado (verde, amarelo, vermelho) não mudam de tom.
+   =========================================================================== */
+@media screen {
+  /* ── Temas ───────────────────────────────────────────────────────────── */
+  :root {
+    --pv-a:#1d4ed8; --pv-h:#1e40af; --pv-claro:#93c5fd;
+    --pv-grad:linear-gradient(135deg,#1d4ed8,#3b82f6);
+    --pv-tint:rgba(29,78,216,.10);
+    --pv-bg:linear-gradient(135deg,#eff6ff 0%,#f0f9ff 45%,#f0fdfa 100%);
+  }
+  /* Nas cores claras o degradê é mais escuro que no seletor, para o texto branco continuar legível. */
+  :root[data-cor="rosa"] {
+    --pv-a:#7c3aed; --pv-h:#6d28d9; --pv-claro:#f0abfc; --pv-grad:linear-gradient(135deg,#7c3aed,#db2777);
+    --pv-tint:rgba(139,92,246,.12); --pv-bg:linear-gradient(135deg,#eef2ff 0%,#fdf4ff 50%,#f0fdfa 100%);
+  }
+  :root[data-cor="verde"] {
+    --pv-a:#0f766e; --pv-h:#115e59; --pv-claro:#5eead4; --pv-grad:linear-gradient(135deg,#0f766e,#0d8478);
+    --pv-tint:rgba(13,148,136,.12); --pv-bg:linear-gradient(135deg,#f0fdfa 0%,#ecfdf5 50%,#f0fdf4 100%);
+  }
+  :root[data-cor="laranja"] {
+    --pv-a:#c2410c; --pv-h:#9a3412; --pv-claro:#fdba74; --pv-grad:linear-gradient(135deg,#c2410c,#cf4a0c);
+    --pv-tint:rgba(234,88,12,.12); --pv-bg:linear-gradient(135deg,#fff7ed 0%,#fef3c7 50%,#fef9c3 100%);
+  }
+  :root[data-cor="roxo"] {
+    --pv-a:#6d28d9; --pv-h:#5b21b6; --pv-claro:#c4b5fd; --pv-grad:linear-gradient(135deg,#5b21b6,#7c3aed);
+    --pv-tint:rgba(109,40,217,.10); --pv-bg:linear-gradient(135deg,#f5f3ff 0%,#ede9fe 50%,#fdf4ff 100%);
+  }
+
+  /* ── Tela inicial ────────────────────────────────────────────────────── */
+  html[data-pagina="login"] .btn-entrar { background:var(--pv-grad); }
+
+  /* ── Seletor de aparência ────────────────────────────────────────────── */
+  .ap-box { position:relative; display:inline-block; }
+  .ap-btn { width:34px; height:34px; border-radius:9px; border:1px solid #e2e8f0; background:#fff; color:var(--pv-h); cursor:pointer; font-size:14px; }
+  .ap-btn:hover { border-color:var(--pv-a); }
+  .ap-pop { position:absolute; right:0; top:42px; width:236px; background:#fff; border:1px solid #e2e8f0; border-radius:14px; box-shadow:0 16px 40px rgba(15,23,42,.18); padding:14px; z-index:300; text-align:left; }
+  .ap-pop[hidden] { display:none; }
+  .ap-tit { font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:.4px; margin:2px 0 8px; }
+  .ap-cores { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:12px; }
+  .ap-cor, .ap-modo { display:flex; align-items:center; gap:7px; min-height:36px; padding:0 10px; border-radius:9px; border:1.5px solid #e2e8f0; background:#fff; color:#1e293b; font:700 12px 'Inter',sans-serif; cursor:pointer; }
+  .ap-cor.on, .ap-modo.on { border-color:var(--pv-a); background:var(--pv-tint); color:var(--pv-h); }
+  .ap-bola { width:16px; height:16px; border-radius:50%; flex-shrink:0; background:linear-gradient(135deg,#1d4ed8,#3b82f6); }
+  .ap-bola[data-amostra="rosa"] { background:linear-gradient(135deg,#8b5cf6,#ec4899); }
+  .ap-bola[data-amostra="verde"] { background:linear-gradient(135deg,#0d9488,#14b8a6); }
+  .ap-bola[data-amostra="laranja"] { background:linear-gradient(135deg,#ea580c,#f97316); }
+  .ap-bola[data-amostra="roxo"] { background:linear-gradient(135deg,#6d28d9,#a78bfa); }
+  .ap-modos { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .ap-modo { justify-content:center; }
+  .ap-nota { font-size:11px; color:#64748b; margin-top:10px; }
+  .theme-popover .ap-modos { margin-top:12px; }
+  @media (max-width:640px) { .ap-pop { position:fixed; top:64px; right:12px; left:12px; width:auto; } }
+
+  /* ═══ Modo escuro ═════════════════════════════════════════════════════ */
+  html[data-modo="escuro"] { color-scheme:dark; background:#0b1220; color:#e6ecf5; }
+  /* Campos que a página não pinta: peso zero, qualquer regra da página vale mais. */
+  :where(html[data-modo="escuro"]) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { background-color:#111a2a; color:#e6ecf5; border-color:#2c3a54; }
+  html[data-modo="escuro"][data-cor] {
+    --pv-tint:color-mix(in srgb, var(--pv-claro) 16%, transparent);
+    --pv-bg:linear-gradient(135deg,#0b1220 0%,color-mix(in srgb, var(--pv-a) 17%, #0b1220) 55%,#0b1220 100%);
+  }
+  /* [v11.0] Dashboard no escuro: fundo azul-noite com toque da cor (o degradê claro de cada tema virava marrom/oliva). */
+  html[data-modo="escuro"][data-pagina="dashboard"] body { background:var(--pv-bg) fixed !important; }
+  html[data-modo="escuro"] .ap-btn { background:#151f30; border-color:#2c3a54; color:var(--pv-claro); }
+  html[data-modo="escuro"] .ap-pop { background:#151f30; border-color:#2c3a54; box-shadow:0 16px 40px rgba(0,0,0,.55); }
+  html[data-modo="escuro"] :is(.ap-tit, .ap-nota) { color:#a9b8cf; }
+  html[data-modo="escuro"] :is(.ap-cor, .ap-modo) { background:#111a2a; border-color:#2c3a54; color:#e6ecf5; }
+  html[data-modo="escuro"] :is(.ap-cor, .ap-modo).on { border-color:var(--pv-claro); background:var(--pv-tint); color:#fff; }
+}
