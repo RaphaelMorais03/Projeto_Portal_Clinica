@@ -219,7 +219,7 @@
   /* ── [v1.0] elementos novos (fora do mockup) ── */
   .icon-btn{width:38px;height:38px;border-radius:11px;border:1.5px solid var(--bd);background:#fff;color:var(--g600);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:14px;transition:all .15s;}
   .icon-btn:hover{border-color:var(--teal);color:var(--navy);}
-  .msg{display:none;border-radius:12px;padding:12px 15px;font-size:12.5px;font-weight:600;line-height:1.55;margin-bottom:14px;border:1.5px solid;}
+  .msg{display:none;border-radius:12px;padding:12px 15px;font-size:12.5px;font-weight:600;line-height:1.55;margin-bottom:14px;border:1.5px solid;white-space:pre-line;} /* [v1.6] um aviso por linha */
   .msg.info{background:var(--blue-bg);color:var(--blue);border-color:#93c5fd;}
   .msg.warn{background:var(--amber-bg);color:#92400e;border-color:#fde68a;}
   .msg.err{background:#fee2e2;color:var(--red);border-color:#fecaca;}
