@@ -231,74 +231,8 @@
     function debounce2(f,d){let t;return function(...a){clearTimeout(t);t=setTimeout(()=>f.apply(this,a),d);};}
 
     // ── Lista base de profissionais ──
-    const baseProfissionais = [
-      {nome:'Francisco Sánchez Montaño',documento:'238.526.928-73',categoria:'repasse'},
-      {nome:'Sérgio Alejandro de La Zerda Gutierrez',documento:'231.537.798-64',categoria:'repasse'},
-      {nome:'Felipe Rocha Codarin',documento:'369.885.038-97',categoria:'repasse'},
-      {nome:'Gustavo Gasparetto Bittar',documento:'093.451.076-81',categoria:'repasse'},
-      {nome:'Tacianne Gusman Cavichini',documento:'042.022.557-98',categoria:'repasse'},
-      {nome:'Vera Lucia Ribeiro Cinalli',documento:'102.945.688-75',categoria:'repasse'},
-      {nome:'Roberta Valadão Negri',documento:'073.675.786-42',categoria:'repasse'},
-      {nome:'Breno Gomes Cavalcanti',documento:'049.645.094-86',categoria:'repasse'},
-      {nome:'André de Freitas',documento:'178.327.678-98',categoria:'repasse'},
-      {nome:'Marcos Antonio Machado',documento:'323.378.938-63',categoria:'repasse'},
-      {nome:'Antonio Carlos Medeiros Filho',documento:'088.867.763-49',categoria:'repasse'},
-      {nome:'Holter Dr Sèrgio',documento:'237.892.608-19',categoria:'repasse'},
-      {nome:'Andre Piacentini Medeiros De Souza Brito',documento:'347.547.988-56',categoria:'repasse'},
-      {nome:'Ronaldo Borkowski',documento:'220.164.778-06',categoria:'repasse'},
-      {nome:'Maria Aparecida Ferreira da Silva Gonzaga',documento:'118.194.748-01',categoria:'repasse'},
-      {nome:'Danilo Costa e Carvalho Pinto',documento:'370.670.248-70',categoria:'repasse'},
-      {nome:'Vanessa Yumi Sakamoto',documento:'783.536.102-72',categoria:'repasse'},
-      {nome:'Priscila Rosa Da Silva',documento:'386.543.278-63',categoria:'repasse'},
-      {nome:'Aline Santos de Almeida',documento:'037.485.593-56',categoria:'repasse'},
-      {nome:'Teste Ergometrico',documento:'074.619.301-76',categoria:'repasse'},
-      {nome:'Wilson Takeo Sakamoto',documento:'657.667.762-68',categoria:'repasse'},
-      {nome:'Teófilo Martín Rondon Aguirre',documento:'216.854.548-01',categoria:'repasse'},
-      {nome:'Yuledis Legra Legra',documento:'706.092.792-11',categoria:'repasse'},
-      {nome:'Ruben Horacio Igarzabal',documento:'228.827.728-90',categoria:'repasse'},
-      {nome:'Silvia Regina Motta Da Prato',documento:'032.360.508-70',categoria:'repasse'},
-      {nome:'Carlos Alexandre De Souza Rocha',documento:'676.194.522-49',categoria:'repasse'},
-      {nome:'Fabiano Hiromichi Makimoto',documento:'526.432.042-04',categoria:'repasse'},
-      {nome:'Fabio Guimaraes Hourneaux de Moura',documento:'880.908.258-34',categoria:'repasse'},
-      {nome:'Álvaro Humberto Garcia Sanchez',documento:'703.120.682-04',categoria:'repasse'},
-      {nome:'Griselda Natalia Rojas Gutierrez',documento:'238.528.048-50',categoria:'repasse'},
-      {nome:'Vinicius De Alencar Da Rocha',documento:'357.202.358-09',categoria:'repasse'},
-      {nome:'Luis Fernando Massoni Garcia',documento:'360.470.048-57',categoria:'repasse'},
-      {nome:'Glauco Chiaradia Ferreira',documento:'139.117.848-30',categoria:'repasse'},
-      {nome:'Lucimar Miguel Da Silva',documento:'029.509.984-45',categoria:'repasse'},
-      {nome:'Ansára Alcantara Durante',documento:'407.404.998-82',categoria:'repasse'},
-      {nome:'Cinthya Dos Santos Pestana Brito',documento:'333.202.758-10',categoria:'repasse'},
-      {nome:'Leticia Sucell Mantilla Osorio',documento:'067.905.911-33',categoria:'repasse'},
-      {nome:'Grasiela Passuello',documento:'348.486.468-04',categoria:'repasse'},
-      {nome:'Juan Ignacio Espinoza Morales',documento:'214.473.468-23',categoria:'repasse'},
-      {nome:'Luiz Fernando Silveira Fahed',documento:'230.410.641-20',categoria:'repasse'},
-      {nome:'Diovani Costa Madeira',documento:'099.440.316-07',categoria:'repasse'},
-      {nome:'Felipe Zatyrko Morgensztern',documento:'344.465.238-05',categoria:'repasse'},
-      {nome:'Thales Teixeira De Noroes',documento:'019.872.933-20',categoria:'repasse'},
-      {nome:'Dr. Sergio Mapa',documento:'343.462.918-13',categoria:'repasse'},
-      {nome:'Linda Luciana Oliveira Santana',documento:'779.556.682-00',categoria:'repasse'},
-      {nome:'André Yuzo Eguchi',documento:'166.934.618-83',categoria:'repasse'},
-      {nome:'Breno Bauab',documento:'418.595.848-02',categoria:'repasse'},
-      {nome:'Lais Aparecida Saderio Galaverna',documento:'393.510.088-43',categoria:'repasse'},
-      {nome:'Camila Mayumi Hammoud Mukai',documento:'418.926.998-00',categoria:'repasse'},
-      {nome:'Caroline Barreto Nascimento de Jesus',documento:'421.825.258-07',categoria:'repasse'},
-      {nome:'Juliano Cezar Silva Mota',documento:'332.228.678-95',categoria:'repasse'},
-      {nome:'Camila Santos Souza',documento:'388.893.278-55',categoria:'repasse'},
-      {nome:'Wania Eliza de Almeida',documento:'085.412.606-66',categoria:'repasse'},
-      {nome:'Laís Poubel de Medeiros Moura',documento:'127.742.736-41',categoria:'repasse'},
-      {nome:'Fernando Castrillon Lara Veiga',documento:'898.885.291-53',categoria:'repasse'},
-      {nome:'Vinicius Rodrigo Da Silva Oliveira',documento:'366.753.948-78',categoria:'repasse'},
-      {nome:'Saily Hinojosa Zayas',documento:'067.547.281-40',categoria:'repasse'},
-      {nome:'Caridad Vega Pupo',documento:'065.537.031-59',categoria:'repasse'},
-      {nome:'Isabela Ferreira dos Santos Barbosa',documento:'460.656.088-66',categoria:'repasse'},
-      {nome:'Ricardo Monteiro de Andrade',documento:'137.068.197-67',categoria:'repasse'},
-      {nome:'Anne Yoshimura Pestana',documento:'446.944.098-16',categoria:'repasse'},
-      {nome:'Willy Vladimir Marzana Morales',documento:'082.781.941-22',categoria:'repasse'},
-      {nome:'Heitor Zuleta de Barros Couto',documento:'432.830.588-30',categoria:'repasse'},
-      {nome:'Pedro Henrique Martins do Couto',documento:'149.871.606-76',categoria:'repasse'},
-      {nome:'Adalto Ferreira Guedes',documento:'105.403.477-01',categoria:'repasse'},
-      {nome:'Larissa Matos Silveira',documento:'066.510.689-03',categoria:'repasse'}
-    ];
+    // [v11.2] A lista com CPFs saiu do código: os profissionais vêm do banco (admin/profissionais, extras e cadastro central)
+    const baseProfissionais = [];
 
     let profissionais = [], itens = [], dadosCalculo = null, usuario = null, currentStep = 1;
     let _profSelecionado = null; // profissional escolhido no Step 1
@@ -800,13 +734,13 @@
               id: p.documento.replace(/\D/g,'')
             }));
         } else {
-          window._baseProfFirebase = []; // Firebase vazio → usa hardcoded como fallback
+          window._baseProfFirebase = []; // [v11.2] cadastro principal vazio
         }
         window.atualizarListaGeralFechamento();
       }, () => {
         window._baseProfFirebase = [];
         window.atualizarListaGeralFechamento();
-        toast('Cadastro principal indisponível. Confira a lista local antes de gerar um repasse.', 'info');
+        toast('Cadastro principal indisponível. Confira a lista antes de gerar um repasse.', 'info');
       });
 
       // [v10.5] cadastro central: se não puder ler, a lista de sempre continua valendo

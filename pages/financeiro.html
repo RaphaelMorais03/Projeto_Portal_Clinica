@@ -337,43 +337,8 @@
   let colaboradores = {}, recibos = [], editandoColabKey = null, colabAtualKey = null;
   let LOGO_FIN = '';
 
-  // ── Base fixa de colaboradores (hardcoded) ──
-  const colabBaseRaw = [
-    { nome: 'ALEXSANDRA DE CASSIA NUNES',          cpf: '32125692805' },
-    { nome: 'ALICE VITORIA DIAS',                   cpf: '54323124848' },
-    { nome: 'BRUNA TEIXEIRA RODRIGUES',             cpf: '57876434886' },
-    { nome: 'CARLA REGINA VASQUES DO SANTOS',       cpf: '25271255816' },
-    { nome: 'CAROLINA PIRES PARRA',                 cpf: '53882892811' },
-    { nome: 'CAROLINE PAOLA DA FONSECA',            cpf: '47520435806' },
-    { nome: 'EMILY ESHE DOS SANTOS DA SILVA',       cpf: '54299480805' },
-    { nome: 'FELIPE AZEVEDO BARBOSA',               cpf: '39956608866' },
-    { nome: 'FERNANDA CLARA DE SOUZA SERGIO',       cpf: '28834797809' },
-    { nome: 'GABRIEL OLIVEIRA BATISTA',             cpf: '45100790873' },
-    { nome: 'GIOVANNA PEREIRA ALBUQUERQUE',         cpf: '50266236898' },
-    { nome: 'GUSTAVO BRAMBILA ACOSTA CHAVES',       cpf: '43041882833' },
-    { nome: 'JESSICA DA CRUZ CARVALHO',             cpf: '22855216850' },
-    { nome: 'JOAO VICTOR SOUSA',                    cpf: '50349917809' },
-    { nome: 'JONATHAN SILVA OLIVEIRA',              cpf: '47949073896' },
-    { nome: 'KAUANNY DA ROSA MARTINS',              cpf: '54630232800' },
-    { nome: 'KAUANY DA SILVA DIAS',                 cpf: '48319531802' },
-    { nome: 'KAUANY NUNES MARTINS',                 cpf: '51521221898' },
-    { nome: 'KELLI CRISTINA COSTA MENDES',          cpf: '25824507821' },
-    { nome: 'LETICIA DE SOUZA NOLASCO',             cpf: '50904875881' },
-    { nome: 'LORENA PINHOTI DA COSTA',              cpf: '41547345802' },
-    { nome: 'LUIZA REBECA RIBEIRO DE OLIVEIRA',     cpf: '54269030852' },
-    { nome: 'MARIANA SANTOS DA ANUNCIAÇÃO',         cpf: '51757278850' },
-    { nome: 'MARLENE RODRIGUES DOS SANTOS',         cpf: '33602349870' },
-    { nome: 'NATIELY PALMITOS DOS SANTOS GOMES',    cpf: '35423570816' },
-    { nome: 'PAMELA DA SILVA URIAS',                cpf: '46813138820' },
-    { nome: 'RAISSA DAS VRIGENS NEVES',             cpf: '11656507544' },
-    { nome: 'RAPHAEL MORAIS DA SILVA',              cpf: '52465168819' },
-    { nome: 'TAINA SABINO ROCHA',                   cpf: '51771453877' },
-    { nome: 'TATIANE TEDESCO BERLAMINO',            cpf: '34914656809' },
-    { nome: 'TAYNA SAMPAIO MACHADO DE ARAUJO',      cpf: '48693791800' },
-    { nome: 'VINICIUS RODRIGO DA SILVA OLIVEIRA',   cpf: '36675394878' },
-    { nome: 'VIVIANE LUCIENE RODRIGUES NEVES',      cpf: '08989207444' },
-    { nome: 'YANE RILMARA SALVADOR',                cpf: '12488636401' }
-  ];
+  // [v11.2] A lista com CPFs saiu do código: os colaboradores vêm do banco (financeiro/colaboradores)
+  const colabBaseRaw = [];
 
   function formatCPF(cpf) {
     return (cpf || '').replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');

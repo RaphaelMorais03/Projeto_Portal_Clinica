@@ -639,12 +639,12 @@
       if (/@/.test(t)) return 'email';
       const digitos = t.replace(/\D/g, '');
       if (/^r\$/i.test(t) || /^\d+[.,]\d{2}$/.test(t)) return 'valor'; // "R$ 235,50" ou "235,50"
-      if (/^\(\d{2}\)/.test(t)) return 'telefone';                     // "(11) 98865-0848"
+      if (/^\(\d{2}\)/.test(t)) return 'telefone';                     // "(11) 90000-0000"
       if (/^\d{5}-?\d{3}$/.test(t) && digitos.length === 8) return 'cep'; // "02444-080"
-      if (/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(t)) return 'cpf';          // "321.651.828-08"
+      if (/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(t)) return 'cpf';          // "000.000.000-00"
       if (digitos.length === 11) {
         // 11 dígitos sem máscara: CPF e celular se confundem — celular costuma ter o
-        // nono dígito logo após o DDD (ex: 11987654321); CPF não segue esse padrão.
+        // nono dígito logo após o DDD (ex: 11900000000); CPF não segue esse padrão.
         return /^\d{2}9\d{8}$/.test(digitos) ? 'telefone' : 'cpf';
       }
       if (/^[A-Za-zÀ-ÿ\s]{2}$/.test(t)) return 'uf';                    // "SP"
