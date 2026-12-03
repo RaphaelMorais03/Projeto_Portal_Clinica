@@ -904,12 +904,42 @@
       return [...byKey.values()];
     }
 
+    // [v11.4] Exames internos vêm do Cadastros (parceiros/{id}/exames). Parceiros externos seguem na lista fixa (_PARC).
+    // Retorna null se não conseguir ler ou se não houver exame: nesse caso vale a base antiga (orcamentos_exames).
+    async function lerExamesDoCadastro() {
+      try {
+        const parceirosSnap = await getDocs(collection(db, 'parceiros'));
+        const internos = parceirosSnap.docs.filter(p => {
+          const d = p.data();
+          return d.tipo === 'interno' && d.ativo !== false && !FORN_PARCEIROS.has(d.nome);
+        });
+        const listas = await Promise.all(internos.map(async p => {
+          const exames = await getDocs(collection(db, 'parceiros', p.id, 'exames'));
+          return exames.docs
+            .map(d => ({ ...d.data(), id: p.id + '__' + d.id, fornecedor: p.data().nome }))
+            .filter(e => e.ativo !== false && e.nome)
+            .map(e => ({ ...e, categoria: e.categoria || 'Geral' }));
+        }));
+        const todos = listas.flat();
+        return todos.length ? todos : null;
+      } catch (err) {
+        console.warn('[orçamentos] Cadastros indisponível, usando a base antiga:', err.message);
+        return null;
+      }
+    }
+
     async function loadExamsFromFirestore() {
       document.getElementById('results').innerHTML = '<div class="loader"><div class="spinner"></div><p>Carregando exames…</p></div>';
       try {
-        const snap = await getDocs(collection(db, 'orcamentos_exames'));
-        let fsExams = [];
-        snap.forEach(d => fsExams.push({ id: d.id, ...d.data() }));
+        let fsExams = await lerExamesDoCadastro(); // [v11.4]
+        if (fsExams) {
+          // a importação grava em orcamentos_exames, que deixa de ser lido: botão oculto (ID mantido)
+          document.getElementById('importBtn').style.display = 'none';
+        } else {
+          const snap = await getDocs(collection(db, 'orcamentos_exames'));
+          fsExams = [];
+          snap.forEach(d => fsExams.push({ id: d.id, ...d.data() }));
+        }
         fsExams = fsExams.flatMap(e => {
           const n = normalize(e.nome);
           if (n.includes('holter') && n.includes('mapa')) return [
