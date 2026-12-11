@@ -83,6 +83,8 @@
               <option value="Planos">Planos</option>
               <option value="Avaliação">Avaliação</option>
               <option value="Combos">Combos</option>
+              <!-- [v1.10] item livre: você escreve o que é -->
+              <option value="Outro">Outro (escrever)</option>
             </select>
           </div>
           <div>
@@ -641,11 +643,13 @@
 
     el.innerHTML = allItems.map(item => {
       const chips = cats.map((ct, i) =>
-        `<label class="lote-chip"><input type="checkbox" class="lote-itchk" data-key="${item.key}" data-i="${i}" onchange="loteToggleItem(this)"> ${esc(ct)}</label>`
+        `<label class="lote-chip"><input type="checkbox" class="lote-itchk" data-key="${item.key}" data-i="${i}" onchange="loteToggleItem(this)"> ${ct === 'Outro' ? 'Outro (escrever)' : esc(ct)}</label>`
       ).join('');
       const dets = cats.map((ct, i) =>
         `<div class="lote-det" data-key="${item.key}" data-i="${i}">
-          <span class="lote-det-nome">${esc(ct)}</span>
+          ${ct === 'Outro'
+            ? `<input type="text" class="lote-itnome f-input" data-key="${item.key}" data-i="${i}" placeholder="Escreva o que é (ex: Reembolso)" maxlength="60" style="width:230px;padding:6px 10px;font-size:13px;">` /* [v1.10] */
+            : `<span class="lote-det-nome">${esc(ct)}</span>`}
           <span style="font-size:12px;font-weight:700;color:var(--muted);">R$</span>
           <input type="text" class="lote-itval f-input" data-key="${item.key}" data-i="${i}" placeholder="0,00" oninput="mascaraMoeda(this);loteRecalc()" style="width:110px;padding:6px 10px;font-size:13px;">
           <select class="lote-itorig f-select" data-key="${item.key}" data-i="${i}" onchange="loteRecalc()" style="width:120px;padding:6px 8px;font-size:12px;">${origOpts}</select>
@@ -676,7 +680,7 @@
     if (cb.checked) {
       const colabCb = document.querySelector(`.lote-check[data-key="${k}"]`);
       if (colabCb) colabCb.checked = true;
-      const inp = det && det.querySelector('.lote-itval');
+      const inp = det && (det.querySelector('.lote-itnome') || det.querySelector('.lote-itval')); // [v1.10] "Outro" foca o nome
       if (inp) inp.focus();
     }
     loteRecalc();
@@ -725,7 +729,13 @@
         const valor = loteNum((card.querySelector(`.lote-itval[data-i="${i}"]`) || {}).value);
         if (valor <= 0) return;
         const origem = (card.querySelector(`.lote-itorig[data-i="${i}"]`) || {}).value || '';
-        itens.push({ categoria: cats[i], valor, origem });
+        // [v1.10] item "Outro": usa o texto digitado como nome do item
+        let categoria = cats[i], semNome = false;
+        if (categoria === 'Outro') {
+          const nm = ((card.querySelector(`.lote-itnome[data-i="${i}"]`) || {}).value || '').trim();
+          if (nm) categoria = nm; else semNome = true;
+        }
+        itens.push({ categoria, valor, origem, semNome });
       });
       if (!itens.length) return;
       let colab;
@@ -792,6 +802,9 @@
 
     const dados = loteColetar(); // [v1.9] múltiplos itens por colaborador
     if (!dados.length) { toast('Marque ao menos um item com valor', 'error'); return; }
+    // [v1.10] "Outro" precisa de texto
+    const semNome = dados.find(d => d.itens.some(it => it.semNome));
+    if (semNome) { toast('Escreva o que é o item "Outro" de ' + (semNome.colab.nome || 'colaborador'), 'error'); return; }
 
     const clinicaNome = sessionStorage.getItem('clinicaNome') || 'SIM CLINICA MÉDICA E ODONTOLOGICA LTDA';
     const clinicaCnpj = sessionStorage.getItem('clinicaCnpj') || '';
