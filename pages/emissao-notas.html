@@ -1,3 +1,4 @@
+<!-- VERSION: v1.7 | emissao-notas.html | 14/12/2026 | feat: seletor de forma de pagamento no lote (Dinheiro, PIX, Débito, Crédito...). Dinheiro e linha sem forma informada começam DESMARCADOS e ficam fora das contagens, dos .xlsx e das pendências até serem marcados; volta ao padrão a cada lote novo. -->
 <!-- VERSION: v1.6 | emissao-notas.html | 30/11/2026 | feat: botao "Puxar mes ou periodo": le as abas dos dias do intervalo e traz SO as linhas com a coluna NOTA FISCAL em branco. Cada linha leva a propria data (sem data, a da aba) e o download segue dividido em arquivos de ate 500 linhas por categoria, com o periodo no nome. Aba sem a coluna NOTA FISCAL, aba repetida no mesmo dia, nome fora do padrao ou falha de leitura ficam de fora e sao avisadas. O botao do dia nao mudou. -->
 <!-- VERSION: v1.4 | emissao-notas.html | 24/11/2026 | feat: botao de olhinho em cada lote (Consultas/Exames/Odontologia) abre a lista de pacientes daquele lote para conferir antes de baixar - com total, nome do arquivo e remover/adicionar paciente. Remover marca r.fora e tira da contagem, do .xlsx e das pendencias, sem perder o paciente (da pra voltar). Adicionar traz de volta quem foi removido ou puxa um paciente pronto que caiu no lote errado (troca o tipo e reescreve a Descricao do Procedimento). Pendentes continuam so no "Resolver". -->
 <!-- VERSION: v1.3 | emissao-notas.html | 24/11/2026 | fix: o CEP ia pro .xlsx com o valor cru da planilha. Quando o Excel/Sheets comia o zero a esquerda (02968-090 -> 2968-090), nflNormCEPDigits consertava o numero so para a CONSULTA e a VALIDACAO - o r.v['CEP'] continuava torto e era ele que entrava no arquivo, entao o endereco vinha certo mas o Sinaxys recusava a linha com "CEP invalido (deve ter 8 digitos numericos)". Agora finalizarRegistro grava o CEP normalizado (nflFmtCEP, nova) e a validacao tambem olha os digitos brutos, pegando CEP com 9+ digitos que antes passava batido. -->
@@ -97,6 +98,13 @@
           <div class="ops-h"><i class="fas fa-user-tag"></i> Operador novo no dia — defina o tipo</div>
           <div id="opsList"></div>
           <label class="lembrar"><input type="checkbox" id="lembrarOp" checked> lembrar para os próximos dias</label>
+        </div>
+
+        <!-- [v1.7] quais formas de pagamento entram no lote -->
+        <div class="ops" id="pagBox" style="display:none;">
+          <div class="ops-h"><i class="fas fa-money-bill-wave"></i> Formas de pagamento que entram no lote</div>
+          <div id="pagList" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+          <div id="pagInfo" style="font-size:11.5px;color:var(--g600);margin-top:10px;line-height:1.5;"></div>
         </div>
 
         <div class="grid2">
@@ -685,8 +693,33 @@ var NFE = (function () {
   }
   function ehEmail(s) { return /@/.test(String(s || '')); }
 
+  /* ─────────── [v1.7] forma de pagamento ─────────── */
+  var PAG_FORMAS = ['Dinheiro', 'PIX', 'Débito', 'Crédito', 'Cartão', 'Misto', 'Outros', 'Sem forma informada'];
+  /* não entram no lote até serem marcadas. Para voltar a emitir dinheiro por padrão, tire 'Dinheiro' daqui. */
+  var PAG_DESMARCADAS = ['Dinheiro', 'Sem forma informada'];
+  function pagPadrao() {
+    var sel = {}; PAG_FORMAS.forEach(function (f) { sel[f] = PAG_DESMARCADAS.indexOf(f) < 0; }); return sel;
+  }
+  /* qualquer parte em dinheiro ("Pix + Dinheiro") conta como Dinheiro */
+  function formaPag(txt) {
+    var n = nflNormTxt(txt); if (!n) return 'Sem forma informada';
+    if (/dinheiro|especie|\bdin\b/.test(n)) return 'Dinheiro';
+    var achou = [];
+    if (/pix/.test(n)) achou.push('PIX');
+    if (/debito|\bdeb\b/.test(n)) achou.push('Débito');
+    if (/credito|\bcred\b/.test(n)) achou.push('Crédito');
+    if (achou.length > 1) return 'Misto';
+    if (achou.length) return achou[0];
+    return /cartao/.test(n) ? 'Cartão' : 'Outros';
+  }
+  function pagEntra(r) { return S.pag[r.pag] !== false; }
+  function marcarPag(i, on) {
+    var f = PAG_FORMAS[i]; if (!f) return;
+    S.pag[f] = !!on; renderPronto();
+  }
+
   /* ─────────── estado ─────────── */
-  var S = { iso: '', rows: [], ops: [], opFb: null, lote: null, cmp: null, abas: null, ignoradas: 0, rotulo: '', sheetRows: null, periodo: null /* [v1.6] */ };
+  var S = { iso: '', rows: [], ops: [], opFb: null, lote: null, cmp: null, abas: null, ignoradas: 0, rotulo: '', sheetRows: null, periodo: null /* [v1.6] */, pag: pagPadrao() /* [v1.7] */ };
 
   /* ─────────── mensagens e estados de tela ─────────── */
   function msg(id, texto, tipo) {
@@ -888,7 +921,7 @@ var NFE = (function () {
       var vr = nflCleanValor(nflCleanCell(cell(row, 'valor')));
       v['Valor'] = vr.ok ? vr.value : nflCleanCell(cell(row, 'valor'));
       var op = nflCleanCell(cell(row, 'operador'));
-      var r = { v: v, op: op, valorOk: !!vr.ok, valorAdivinhado: !!vr.guessed, tipo: tipoDoOperador(op, overrides), fixes: [], warns: [] };
+      var r = { v: v, op: op, pag: formaPag(cell(row, 'pagamento')) /* [v1.7] */, valorOk: !!vr.ok, valorAdivinhado: !!vr.guessed, tipo: tipoDoOperador(op, overrides), fixes: [], warns: [] };
       nflNormalizarEndereco(v);                      /* "lixo" (NAO INFORMOU, 0…) vira vazio antes da consulta de CEP */
       out.push(r);
     });
@@ -1046,6 +1079,7 @@ var NFE = (function () {
   async function concluirLote(aviso) {
     /* operadores sem tipo conhecido (ignora e-mails digitados por engano na coluna) */
     var vistos = {}; S.ops = [];
+    S.pag = pagPadrao();   /* [v1.7] lote novo sempre volta sem Dinheiro */
     S.rows.forEach(function (r) {
       var raw = r.op; if (!raw || ehEmail(raw)) return; var k = raw.toUpperCase();
       if (vistos[k]) return; vistos[k] = 1; S.ops.push({ nome: raw, k: k, tipo: tipoConhecido(raw) });
@@ -1190,14 +1224,31 @@ var NFE = (function () {
 
   /* [v1.4] r.fora = paciente tirado do lote à mão (pelo olhinho). Fica no S.rows para
      poder voltar, mas sai das contas, dos .xlsx e da lista de pendências. */
-  function prontos() { return S.rows.filter(function (r) { return !r.warns.length && !r.fora; }); }
-  function pendentes() { return S.rows.filter(function (r) { return r.warns.length && !r.fora; }); }
-  function removidos() { return S.rows.filter(function (r) { return !!r.fora; }); }
+  /* [v1.7] linha de forma de pagamento desmarcada não conta em lugar nenhum */
+  function prontos() { return S.rows.filter(function (r) { return pagEntra(r) && !r.warns.length && !r.fora; }); }
+  function pendentes() { return S.rows.filter(function (r) { return pagEntra(r) && r.warns.length && !r.fora; }); }
+  function removidos() { return S.rows.filter(function (r) { return pagEntra(r) && !!r.fora; }); }
+  function renderPag() {
+    var box = $('pagBox');
+    box.style.display = S.rows.length ? 'block' : 'none';
+    var html = '', fora = 0, total = 0;
+    PAG_FORMAS.forEach(function (f, i) {
+      var linhas = S.rows.filter(function (r) { return r.pag === f; }); if (!linhas.length) return;
+      var soma = linhas.reduce(function (s, r) { return s + (nflPreencherToFloat(r.v['Valor']) || 0); }, 0);
+      if (!S.pag[f]) { fora += linhas.length; total += soma; }
+      html += '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;padding:6px 12px;border-radius:20px;border:1.5px solid var(--bd);">'
+        + '<input type="checkbox" ' + (S.pag[f] ? 'checked ' : '') + 'onchange="NFE.marcarPag(' + i + ',this.checked)">'
+        + E(f) + ' (' + linhas.length + ')</label>';
+    });
+    $('pagList').innerHTML = html;
+    $('pagInfo').textContent = fora ? fora + ' linha(s) fora do lote pela forma de pagamento, R$ ' + total.toFixed(2).replace('.', ',') : 'Todas as linhas entram no lote.';
+  }
 
   function renderPronto() {
     var ok = prontos(), pend = pendentes();
     var nc = ok.filter(function (r) { return r.tipo === 'Consulta'; }).length, ne = ok.filter(function (r) { return r.tipo === 'Exame'; }).length, no = ok.filter(function (r) { return r.tipo === 'Odonto'; }).length; /* [v1.2] */
     $('prontoT').textContent = ok.length + ' paciente(s) pronto(s)' + (pend.length ? ' · ' + pend.length + ' pendência(s)' : '');
+    renderPag();   /* [v1.7] */
     var fora = removidos();   /* [v1.4] */
     $('prontoS').textContent = nc + ' consultas · ' + ne + ' exames · ' + no + ' odonto · ' + pend.length + ' pendências'
       + (fora.length ? ' · ' + fora.length + ' tirado(s) do lote' : '')
@@ -1214,10 +1265,11 @@ var NFE = (function () {
     } else pb.style.display = 'none';
     $('pendExtra').style.display = pend.length ? '' : 'none';
     /* avisos automáticos (ajustes feitos pela regra Sinaxys) */
-    var av = []; S.rows.forEach(function (r) { if (r.repetida) av.push((r.v['Paciente'] || '?') + ': ' + r.repetida); });   /* [v1.6] primeiro, para não cair no corte */
-    S.rows.forEach(function (r) { if (r.valorAdivinhado) av.push((r.v['Paciente'] || '?') + ': valor interpretado como R$ ' + r.v['Valor'] + ' (sem ponto decimal no original)'); });
+    var av = []; var noLote = S.rows.filter(pagEntra);   /* [v1.7] */
+    noLote.forEach(function (r) { if (r.repetida) av.push((r.v['Paciente'] || '?') + ': ' + r.repetida); });   /* [v1.6] primeiro, para não cair no corte */
+    noLote.forEach(function (r) { if (r.valorAdivinhado) av.push((r.v['Paciente'] || '?') + ': valor interpretado como R$ ' + r.v['Valor'] + ' (sem ponto decimal no original)'); });
     /* [v1.1] avisa quem entrou com o endereço padrão da clínica (e o que havia antes), para conferência */
-    S.rows.forEach(function (r) { if (r.endPadrao) av.push((r.v['Paciente'] || '?') + ': endereço incompleto' + (r.endAntes ? ' (' + r.endAntes + ')' : '') + ' → usado o endereço padrão da clínica (CEP ' + NFE_END_PADRAO.CEP + ', nº ' + NFE_END_PADRAO.Numero + ')'); });
+    noLote.forEach(function (r) { if (r.endPadrao) av.push((r.v['Paciente'] || '?') + ': endereço incompleto' + (r.endAntes ? ' (' + r.endAntes + ')' : '') + ' → usado o endereço padrão da clínica (CEP ' + NFE_END_PADRAO.CEP + ', nº ' + NFE_END_PADRAO.Numero + ')'); });
     var ab = $('avisosBox');
     if (av.length) { ab.style.display = ''; $('avisosList').innerHTML = av.slice(0, 30).map(function (t) { return '<li>' + E(t) + '</li>'; }).join(''); } else ab.style.display = 'none';
     renderOps();
@@ -1320,7 +1372,7 @@ var NFE = (function () {
 
   function loteLinha(r, modo) {
     var i = S.rows.indexOf(r), v = r.v;
-    var sub = (S.periodo ? v['Data de Consulta'] + ' · ' : '') /* [v1.6] */ + (v['CPF'] || 'sem CPF') + (v['Bairro'] ? ' · ' + v['Bairro'] : '');
+    var sub = (S.periodo ? v['Data de Consulta'] + ' · ' : '') /* [v1.6] */ + (v['CPF'] || 'sem CPF') + ' · ' + r.pag /* [v1.7] */ + (v['Bairro'] ? ' · ' + v['Bairro'] : '');
     /* só a exibição vira vírgula; o v['Valor'] guardado continua no formato do Sinaxys (40.00) */
     var vn = nflPreencherToFloat(v['Valor']);
     var vtxt = (vn === null) ? (v['Valor'] || '—') : vn.toFixed(2).replace('.', ',');
@@ -1429,7 +1481,7 @@ var NFE = (function () {
       var nome = m.idx.paciente !== undefined ? nflCleanCell(row[m.idx.paciente]) : '';
       if (!cpf && !nome) return;
       if (cpf.length !== 11 || val === null || isNaN(val)) { semDados++; return; }
-      itens.push({ cpf: cpf, cents: Math.round(val * 100), nome: nome });
+      itens.push({ cpf: cpf, cents: Math.round(val * 100), nome: nome, pag: formaPag(m.idx.pagamento === undefined ? '' : row[m.idx.pagamento]) /* [v1.7] */ });
     });
     return { aba: aba, itens: itens, semDados: semDados };
   }
@@ -1506,6 +1558,8 @@ var NFE = (function () {
     $('retTotal').textContent = c.res.length; $('retData').textContent = BR(diaAtivo());
     $('resE').textContent = ne; $('resD').textContent = nd; $('resN').textContent = nn;
     var det = c.res.filter(function (x) { return x.st !== 'emitida'; });
+    /* [v1.7] diz quando a linha não foi emitida por causa da forma de pagamento desmarcada */
+    det.forEach(function (x) { if (x.st === 'nao' && S.pag[x.it.pag] === false && x.motivo.indexOf(' · pagamento:') < 0) x.motivo += ' · pagamento: ' + x.it.pag + ' (fora do lote)'; });
     var box = $('retDetBox');
     var extra = [];
     if (c.sobras.length) extra.push(c.sobras.length + ' nota(s) emitida(s) no Sinaxys para ' + BR(diaAtivo()) + ' sem linha correspondente na planilha');
@@ -1615,11 +1669,11 @@ var NFE = (function () {
     abrirPeriodo: abrirPeriodo, fecharPeriodo: fecharPeriodo, mesPeriodo: mesPeriodo, buscarPeriodo: function () { return executarNoDia(buscarPeriodo); },
     /* [v1.4] olhinho do lote */
     abrirLote: abrirLote, fecharLote: fecharLote, tirarDoLote: tirarDoLote, porNoLote: porNoLote, baixarDoLote: baixarDoLote,
-    marcarOp: marcarOp, subirRetorno: function (input) { return executarNoDia(subirRetorno, input); },
+    marcarOp: marcarOp, marcarPag: marcarPag /* [v1.7] */, subirRetorno: function (input) { return executarNoDia(subirRetorno, input); },
     escrever: function () { return executarNoDia(escrever); }, baixarRetornoXlsx: baixarRetornoXlsx,
     trocarArquivo: function () { S.cmp = null; msg('rMsg', ''); showState('r-vazio'); },
     abrirCfg: abrirCfg, fecharCfg: fecharCfg, salvarCfg: salvarCfg,
-    _t: { mapearPlanilha: mapearPlanilha, montarRegistros: montarRegistros, avaliarTodos: avaliarTodos, finalizarRegistro: finalizarRegistro, cruzar: cruzar, layoutDe: layoutDe, colKey: colKey, tipoConhecido: tipoConhecido, S: S, valorStr: valorStr }
+    _t: { formaPag: formaPag, mapearPlanilha: mapearPlanilha, montarRegistros: montarRegistros, avaliarTodos: avaliarTodos, finalizarRegistro: finalizarRegistro, cruzar: cruzar, layoutDe: layoutDe, colKey: colKey, tipoConhecido: tipoConhecido, S: S, valorStr: valorStr }
   };
 })();
 
