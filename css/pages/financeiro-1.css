@@ -47,3 +47,7 @@
     @media(max-width:768px){.stats-bar,.form-grid,.form-grid.g4{grid-template-columns:1fr;}}
     /* [v2.1] regras da própria página que o tema não cobre */
     button:disabled{opacity:.45;cursor:not-allowed;}
+    /* [v11.1] celular: nome do colaborador encolhe e botões não estouram a tela */
+    .colab-info{min-width:0;}
+    .colab-actions{flex-shrink:0;}
+    @media(max-width:480px){.colab-card{padding:12px;}.colab-top{gap:8px;}}

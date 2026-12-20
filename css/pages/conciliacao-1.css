@@ -84,3 +84,6 @@
     .barra>i{display:block;height:100%;width:0;background:var(--navy);border-radius:8px;transition:width .2s;}
     /* [v2.1] regras da própria página que o tema não cobre */
     button:disabled{opacity:.45;cursor:not-allowed;}
+    /* [v11.1] celular: colunas de upload podem encolher (antes o 1fr não passava do conteúdo e a página rolava para o lado) */
+    .grid>*{min-width:0;}
+    .dropzone input[type=file],.dropzone .f-input{max-width:100%;min-width:0;}
