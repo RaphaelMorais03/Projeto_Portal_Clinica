@@ -65,7 +65,8 @@
     if (papel === 'sombra') return escuro() ? rgbA(0, 0, 0, Math.min(1, a * 2)) : mistura('var(--pv-h)', a);
     // Véu atrás das janelas: continua escuro, para a janela se destacar.
     if (papel === 'fundo' && a >= 0.3 && a < 0.9) return escuro() ? rgbA(0, 0, 0, Math.min(0.85, a + 0.1)) : mistura('color-mix(in srgb, var(--pv-h) 35%, #000)', a);
-    if (escuro() && papel === 'texto') return mistura('var(--pv-claro)', a);
+    // [v11.1] texto de marca no escuro: branco-gelo com só um toque da cor (antes virava o azul-claro do tema e deixava tudo azul)
+    if (escuro() && papel === 'texto') return mistura('color-mix(in srgb, var(--pv-claro) 14%, #f1f5f9)', a);
     if (escuro() && papel === 'borda') return mistura('var(--pv-a)', a);
     if (escuro() && papel === 'fundo' && a < 0.3) return mistura('var(--pv-claro)', a);
     return mistura(tom === 'a' ? 'var(--pv-a)' : 'var(--pv-h)', a);
