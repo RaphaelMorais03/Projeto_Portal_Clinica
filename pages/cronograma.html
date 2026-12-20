@@ -2,6 +2,7 @@
 <!-- VERSION: v2.1 | cronograma.html | 24/11/2026 | Visual unificado: passa a usar ../css/portal-theme.css (mesmos valores da v1.5). Só CSS de tela; folha impressa, regras de impressão, IDs e funções intactos. -->
 <!-- VERSION: v3.2 | cronograma.html | 29/11/2026 | Um lugar para ver e um para editar: a página só aparece no painel do Dashboard (admin) ou como gerador de agenda; aberta direto, leva ao Dashboard (admin) ou à tela inicial. -->
 <html lang="pt-BR" data-pagina="cronograma">
+<!-- VERSION: v3.5 | cronograma.html | 20/12/2026 | Importar planilha volta a aparecer com grades ativas; coluna Horário opcional; sem horário na planilha, o horário vem da grade do médico (dia da semana e período). Só adições na importação; nenhum ID, função global, caminho ou Rule alterado. -->
 <!-- VERSION: v3.4 | cronograma.html | 29/11/2026 | [v10.3] Grades viram só referência: abrir o cronograma, salvar ou importar grade não cria, altera nem retira datas em crono/dias; botão "Atualizar datas agora" escondido. Nenhum ID, função global, caminho ou dado alterado. -->
 <!-- VERSION: v3.1 | cronograma.html | 28/11/2026 | "Nova agenda" (aberta pelo botão do Dashboard, só admin): marca vários dias que o médico passou, grava como atendimentos manuais, marca a Coleta do mês como recebida e permite cancelar datas da grade (sem apagar). Nenhum caminho novo no banco. -->
 <!-- VERSION: v3.3 | cronograma.html | 29/11/2026 | Importar WhatsApp dos médicos (Grades › Médicos, só admin): lista colada ou arquivo .vcf/.csv/.txt, prévia com o médico sugerido; grava só whatsapp e atualizadoEm em crono/medicos/{id}. -->
@@ -432,7 +433,7 @@
           <div class="panel-title"><i class="fas fa-file-excel"></i> Importar agendas do mês</div>
           <button class="btn-s" onclick="cronBaixarModelo()"><i class="fas fa-download"></i> Baixar modelo (.xlsx)</button>
         </div>
-        <p class="cron-help">Preencha o modelo com uma linha por atendimento (Data, Médico, Período e, se quiser, Sala e Obs). Em Período use <b>Manhã</b>, <b>Tarde</b> ou <b>Manhã e Tarde</b>. O sistema mostra uma prévia e <b>só grava depois da sua confirmação</b>; atendimentos que já existem não são alterados. A sala pode ficar vazia: ela é definida no Verificar antes de imprimir.</p>
+        <p class="cron-help">Preencha o modelo com uma linha por atendimento (Data, Médico, Período e, se quiser, Horário, Sala e Obs; sem Horário, o portal usa o da grade do médico). Em Período use <b>Manhã</b>, <b>Tarde</b> ou <b>Manhã e Tarde</b>. O sistema mostra uma prévia e <b>só grava depois da sua confirmação</b>; atendimentos que já existem não são alterados. A sala pode ficar vazia: ela é definida no Verificar antes de imprimir.</p>
         <input type="file" id="cronFile" accept=".xlsx,.xls,.csv" class="f-input" style="max-width:440px;">
         <div id="cronImpRes" style="margin-top:14px;"></div>
       </div></div>
@@ -1640,7 +1641,8 @@
     }
     function nomeMed(m) { return String(m.nome || '') + (m.sobrenome ? ' ' + m.sobrenome : ''); }
     window.cronSub = function (n) {
-      if (n === 'import' && document.body.classList.contains('grd-ativo')) n = 'grades';   // [v2.4]
+      // [v3.5] a aba Importar planilha não é mais escondida quando há grades ativas (as grades viraram só referência na v3.4)
+      if (false && n === 'import' && document.body.classList.contains('grd-ativo')) n = 'grades';   // [v2.4]
       S.sub = n;
       Array.prototype.forEach.call($('cronSubnav').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-sub') === n); });
       var mapa = { medicos: 'cronSubMedicos', grades: 'cronSubGrades', import: 'cronSubImport', coleta: 'cronSubColeta', confirmacao: 'cronSubConf', atend: 'cronSubAtend', abertura: 'cronSubAbertura', hist: 'cronSubHist' };
@@ -1890,13 +1892,13 @@
     window.cronBaixarModelo = function () {
       if (typeof XLSX === 'undefined') { toast('Biblioteca de planilhas não carregou. Recarregue a página.', 'error'); return; }
       var wb = XLSX.utils.book_new();
-      var ws = XLSX.utils.aoa_to_sheet([['Data', 'Médico', 'Período', 'Sala', 'Obs'], ['09/11/2026', 'Juan', 'Manhã', '', 'EXEMPLO - apague esta linha']]);
-      ws['!cols'] = [{ wch: 14 }, { wch: 28 }, { wch: 16 }, { wch: 8 }, { wch: 38 }];
+      var ws = XLSX.utils.aoa_to_sheet([['Data', 'Médico', 'Período', 'Horário', 'Sala', 'Obs'], ['09/11/2026', 'Juan', 'Manhã', '', '', 'EXEMPLO - apague esta linha']]);
+      ws['!cols'] = [{ wch: 14 }, { wch: 28 }, { wch: 16 }, { wch: 16 }, { wch: 8 }, { wch: 38 }];
       XLSX.utils.book_append_sheet(wb, ws, 'Agendas');
       var med = [['Médico (digite assim)', 'Especialidade', 'Situação']].concat(medsOrdenados(false).map(function (r) { return [nomeMed(r.m), r.m.especialidade || '', r.m.ativo === false ? 'Inativo' : 'Ativo']; }));
       var w2 = XLSX.utils.aoa_to_sheet(med); w2['!cols'] = [{ wch: 30 }, { wch: 24 }, { wch: 10 }];
       XLSX.utils.book_append_sheet(wb, w2, 'Médicos');
-      var w3 = XLSX.utils.aoa_to_sheet([['Como preencher'], ['1. Uma linha por atendimento, na aba "Agendas".'], ['2. Data: dd/mm/aaaa (ex.: 09/11/2026).'], ['3. Médico: nome como na aba "Médicos" (só o nome ou nome e sobrenome).'], ['4. Período: Manhã, Tarde ou Manhã e Tarde.'], ['5. Sala e Obs são opcionais. Sala vazia = definir depois no Verificar.'], ['6. Apague a linha de EXEMPLO.']]);
+      var w3 = XLSX.utils.aoa_to_sheet([['Como preencher'], ['1. Uma linha por atendimento, na aba "Agendas".'], ['2. Data: dd/mm/aaaa (ex.: 09/11/2026).'], ['3. Médico: nome como na aba "Médicos" (só o nome ou nome e sobrenome).'], ['4. Período: Manhã, Tarde ou Manhã e Tarde.'], ['5. Horário, Sala e Obs são opcionais. Horário vazio = o portal usa o da grade do médico; sala vazia = definir depois no Verificar.'], ['6. Apague a linha de EXEMPLO.']]);
       w3['!cols'] = [{ wch: 70 }];
       XLSX.utils.book_append_sheet(wb, w3, 'Instruções');
       XLSX.writeFile(wb, 'modelo-agendas-mes.xlsx');
@@ -1946,12 +1948,13 @@
       fr.readAsArrayBuffer(file);
     }
     function analisar(rows, arquivo) {
-      var col = { data: 0, med: 1, per: 2, sala: 3, obs: 4 }, ini = 0;
+      var col = { data: 0, med: 1, per: 2, sala: 3, obs: 4, hor: -1 }, ini = 0;
       for (var i = 0; i < Math.min(6, rows.length); i++) {
         var h = (rows[i] || []).map(norm);
         var dI = h.findIndex(function (c) { return c === 'data'; }), mI = h.findIndex(function (c) { return c === 'medico' || c === 'profissional'; });
         if (dI >= 0 && mI >= 0) {
-          col = { data: dI, med: mI, per: h.findIndex(function (c) { return c === 'periodo' || c === 'turno' || c === 'horario'; }), sala: h.findIndex(function (c) { return c === 'sala'; }), obs: h.findIndex(function (c) { return c === 'obs' || c === 'observacao'; }) };
+          col = { data: dI, med: mI, per: h.findIndex(function (c) { return c === 'periodo' || c === 'turno'; }), hor: h.findIndex(function (c) { return c === 'horario'; }), sala: h.findIndex(function (c) { return c === 'sala'; }), obs: h.findIndex(function (c) { return c === 'obs' || c === 'observacao'; }) };
+          if (col.per < 0 && col.hor >= 0) { col.per = col.hor; col.hor = -1; }   // [v3.5] arquivo antigo: "Horário" no lugar de Período
           ini = i + 1; break;
         }
       }
@@ -1971,9 +1974,12 @@
         else if (!pers) base.erro = 'Período inválido (use Manhã, Tarde ou Manhã e Tarde)';
         else if (sala === undefined) base.erro = 'Sala desconhecida';
         base.dia = dia || ''; base.sala = sala || '';
+        base.horPlan = col.hor >= 0 ? String(row[col.hor] == null ? '' : row[col.hor]).trim().slice(0, 60) : '';   // [v3.5]
         if (base.erro) { linhas.push(Object.assign({ periodo: '' }, base)); continue; }
         pers.forEach(function (p) {
           var k = dia + '|' + med.id + '|' + p, l = Object.assign({}, base, { periodo: p, medId: med.id, med: med.m });
+          if (l.horPlan) { l.horario = l.horPlan; l.horOrigem = 'planilha'; }   // [v3.5]
+          else { var hg = grdHorarioDe(med.id, dia, p); if (hg) { l.horario = hg; l.horOrigem = 'grade'; } }
           if (vistos[k]) l.erro = 'Repetido na planilha'; vistos[k] = 1;
           linhas.push(l);
         });
@@ -2002,9 +2008,9 @@
       var h = '<div class="cal-msg ' + (er.length ? '' : 'info') + '"><b>' + ok.length + '</b> para gravar · <b>' + jx.length + '</b> já existem · <b>' + er.length + '</b> com erro' +
         (ok.length ? ' <button class="btn-p" onclick="cronImpGravar()" style="font-size:12px;padding:6px 12px;"><i class="fas fa-check"></i> Gravar ' + ok.length + ' atendimento(s)</button>' : '') +
         ' <button class="btn-s" onclick="cronImpLimpar()" style="font-size:12px;padding:6px 12px;">Descartar</button></div>';
-      h += '<div class="cron-tw"><table class="cron-tbl"><thead><tr><th>Linha</th><th>Data</th><th>Médico</th><th>Período</th><th>Sala</th><th>Situação</th></tr></thead><tbody>' + I.linhas.map(function (l) {
+      h += '<div class="cron-tw"><table class="cron-tbl"><thead><tr><th>Linha</th><th>Data</th><th>Médico</th><th>Período</th><th>Horário</th><th>Sala</th><th>Situação</th></tr></thead><tbody>' + I.linhas.map(function (l) {
         var cl = l.erro ? 'er' : (l.jx ? 'jx' : 'ok');
-        return '<tr class="' + cl + '"><td>' + l.linha + '</td><td>' + (l.dia ? esc(DOWC[dataDe(l.dia).getDay()] + ' ' + brData(l.dia)) : '—') + '</td><td>' + esc(l.med ? nomeMed(l.med) : l.medTxt) + '</td><td>' + esc(l.periodo || '—') + '</td><td>' + esc(l.sala ? salaRotulo(l.sala) : '—') + '</td><td>' + esc(l.erro || (l.jx ? 'Já existe (não será alterado)' : 'OK')) + '</td></tr>';
+        return '<tr class="' + cl + '"><td>' + l.linha + '</td><td>' + (l.dia ? esc(DOWC[dataDe(l.dia).getDay()] + ' ' + brData(l.dia)) : '—') + '</td><td>' + esc(l.med ? nomeMed(l.med) : l.medTxt) + '</td><td>' + esc(l.periodo || '—') + '</td><td>' + (l.horario ? esc(l.horario) + (l.horOrigem === 'grade' ? ' <small>(grade)</small>' : '') : '—') + '</td><td>' + esc(l.sala ? salaRotulo(l.sala) : '—') + '</td><td>' + esc(l.erro || (l.jx ? 'Já existe (não será alterado)' : 'OK')) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
       $('cronImpRes').innerHTML = h;
     }
@@ -2020,6 +2026,7 @@
           if (I.ex[l.dia] && I.ex[l.dia][id]) id += '_' + Date.now().toString(36).slice(-4) + i;
           var it = { sala: l.sala || '', doc: String(l.med.nome || '').trim(), role: l.med.especialidade || '', periodo: l.periodo, aberta: false, status: 'previsto', medicoId: l.medId, origem: 'planilha' };
           if (l.obs) it.obs = l.obs;
+          if (l.horario) it.horario = l.horario;   // [v3.5] da planilha ou da grade do médico
           if (await gravar('crono/dias/' + l.dia + '/itens/' + id, it)) { feitos++; (I.ex[l.dia] = I.ex[l.dia] || {})[id] = it; } else falhas++;
         }
         await hist({ acao: 'importacao', para: String(feitos), obs: 'Planilha: ' + I.arquivo + (falhas ? ' (' + falhas + ' falha(s))' : '') });
@@ -4124,6 +4131,22 @@
       });
       return Object.keys(mapa).sort().map(function (k) { var a = mapa[k]; return { dia: a.dia, per: a.per, horario: a.horas.join(' · ') }; });
     }
+    // [v3.5] horário que a grade ativa do médico prevê para um dia e período; a data já foi escolhida, então a quinzena não conta
+    function grdHorarioDe(medicoId, dia, periodo) {
+      var wd = dataDe(dia).getDay(), horas = [];
+      Object.keys(S.grades || {}).forEach(function (gid) {
+        var g = S.grades[gid] || {};
+        if (g.medicoId !== medicoId || g.ativo === false || g.situacao !== 'ativa') return;
+        grdOrdenarRegras(g).forEach(function (r) {
+          if (Number(r.diaSemana) !== wd) return;
+          grdArr(r.blocos).forEach(function (b) {
+            if (!b.ini || !b.fim || grdPeriodos(b).indexOf(periodo) < 0) return;
+            var h = b.ini + '–' + b.fim; if (horas.indexOf(h) < 0) horas.push(h);
+          });
+        });
+      });
+      return horas.join(' · ');
+    }
     // "André P." combina com "André Piacentini", mas não com "André Ortuno"
     function grdTokens(s) { return tokensNome(String(s || '').replace(/[^0-9A-Za-zÀ-ÿ ]+/g, ' ')); }
     function grdPrefixos(a, b) {
@@ -4351,7 +4374,7 @@
     }
     function grdModo() {
       var on = grdUsando(); document.body.classList.toggle('grd-ativo', on);
-      if (on && S.sub === 'import') { if (aba('paneConfig')) window.cronSub('grades'); else S.sub = 'grades'; }
+      if (false && on && S.sub === 'import') { if (aba('paneConfig')) window.cronSub('grades'); else S.sub = 'grades'; }   // [v3.5]
       grdModoAvisar();
     }
 
@@ -4524,7 +4547,7 @@
     .cron-nav-abas{display:none;position:relative;}
     body.nav-lateral .cron-nav-abas{display:flex;}
     body.nav-lateral .cron-nav-abas[hidden]{display:none;}
-    body.grd-ativo .cron-nav-abas button[data-tela="import"]{display:none;}
+    /* [v3.5] body.grd-ativo .cron-nav-abas button[data-tela="import"]{display:none;} */
     @media(max-width:640px){body.nav-lateral .cron-nav-abas{flex-wrap:nowrap;overflow-x:auto;width:100%;}.cron-nav-abas button{flex-shrink:0;min-height:40px;}}
   </style>
   <style>
