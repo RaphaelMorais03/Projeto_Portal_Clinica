@@ -270,6 +270,15 @@
       body{overflow:auto;height:auto;}
       .layout{overflow:visible;}
     }
+    /* [v11.1] celular: cabeçalho compacto (Sair/Portal só com ícone) para não passar da largura da tela */
+    @media(max-width:560px){
+      .s-header{padding:0 10px;gap:8px;}
+      .header-right{gap:6px;}
+      .btn-sair,.back-btn{font-size:0;gap:0;padding:7px 10px;}
+      .btn-sair i,.back-btn i{font-size:13px;}
+      .user-pill{padding:4px 8px;}
+      #userName{display:none;}
+    }
   </style>
   <link rel="stylesheet" href="../css/portal-interaction.css?v=10.6" media="screen">
   <!-- [v11.0] Cor escolhida e modo escuro (só tela) -->
