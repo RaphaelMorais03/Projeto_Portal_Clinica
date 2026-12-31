@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>O portal mudou de endereço</title>
+<script>
+  // Leva para o endereço novo, mantendo a página e o código do link (ex.: pages/lider.html?t=...).
+  var destino = 'https://clinica-pirituba.web.app/' + location.pathname.replace(/^\/Projeto_Portal_Clinica\/?/, '').replace(/^\/+/, '') + location.search + location.hash;
+  location.replace(destino);
+</script>
+<style>body{font:18px/1.5 system-ui,sans-serif;margin:15vh auto;max-width:32rem;padding:0 1rem;color:#123}a{color:#0f5c63}</style>
+</head>
+<body>
+<h1>O portal mudou de endereço</h1>
+<p><a id="ir" href="https://clinica-pirituba.web.app/">Abrir o portal no endereço novo</a></p>
+<script>document.getElementById('ir').href = destino;</script>
+</body>
+</html>
